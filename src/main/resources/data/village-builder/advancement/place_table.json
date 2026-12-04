@@ -13,7 +13,10 @@
     "placed_table": {
       "trigger": "minecraft:placed_block",
       "conditions": {
-        "block": "village-builder:builders_table"
+        "location": {
+          "type": "minecraft:match_block",
+          "blocks": "village-builder:builders_table"
+        }
       }
     }
   }
