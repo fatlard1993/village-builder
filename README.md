@@ -57,9 +57,12 @@ All require operator permission (level 2):
 - `/villagebuilder testplan`: place a small test building at your position through the procedural build path (a debugging aid)
 
 ### Optional Mod Integration
-- **village-mail**: Registers post office and mailbox structures. Sends construction updates and milestone letters to players with mailboxes nearby.
-- **village-quests**: Taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey build site, rush supplies.
+- **village-mail**: its post offices and public mailbox join the build list. Builders send construction updates and milestone letters to players with mailboxes nearby.
+- **village-quests**: Taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey a build site (rewarded with a Builder's Flag), rush supplies.
 - **village-castles** and **poopsmith**: add their buildings to the list when installed (the Watch Keep, Walled Fort and Castle Seat, at most one per village; a latrine). With village-quests, a castle's chests count as the village's.
+
+### Advancements
+On the shared village tab: **Breaking Ground** for placing a Builder's Table, then **It Takes a Village**, **Growing Community** and **Master Patron** for being within 64 blocks when a village finishes a building, its fifth, and its tenth.
 
 ### Limitations
 - Overworld only. Builder's Tables placed in other dimensions will not function, with one exception: a PvP Dimensions arena on overworld ground, where a village lasts only as long as the arena and nothing about it is saved.
@@ -67,7 +70,7 @@ All require operator permission (level 2):
 
 ## Pandorical
 
-Village Builder uses Pandorical's `screens()` API to build and drive the Builder's Table UI (shared village inventory, current plan, progress, and material requirements) entirely server-side. Pandorical is a required dependency on the server, and must be installed client-side to open the Builder's Table. A player without Pandorical who tries to open the table gets a chat message telling them Pandorical is required, instead of a broken or missing screen. The rest of the mod (the Builder villager profession, trades, autonomous material gathering, and construction) works for players without Pandorical on their client.
+Pandorical is required on the server. Players need it on their client only to open the Builder's Table; one without it gets a chat message saying so instead of a screen. Everything else (the Builder, its trades, gathering and construction) works on an unmodified client.
 
 ## Development
 
