@@ -7,6 +7,9 @@
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
+		"main": [
+			"justfatlard.village_builder.gametest.ArenaStandIn"
+		],
 		"fabric-client-gametest": [
 			"justfatlard.village_builder.gametest.SmokeTest",
 			"justfatlard.village_builder.gametest.ArenaOverworld"

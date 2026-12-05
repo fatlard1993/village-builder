@@ -14,12 +14,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,8 +31,10 @@ import net.minecraft.world.phys.Vec3;
  * the village they make is kept apart from the real overworld's and is forgotten with its chunk,
  * and the nether still refuses both.
  *
- * <p>The arena is a stand-in: {@code pvp-dimensions-justfatlard:overworld}, a flat overworld this
- * test mod's own datapack adds, since the dimension's id is all this mod asks of it.
+ * <p>Without PvP Dimensions the arena is a stand-in: {@code pvp-dimensions-justfatlard:overworld}, a
+ * flat overworld this test mod's own pack adds only when PvP Dimensions is not loaded (ArenaStandIn),
+ * since the dimension's id is all this mod asks of it. Beside PvP Dimensions (the suite's shared test client)
+ * it is the real arena, so the test lays the stand-in's floor itself rather than counting on it.
  */
 public final class ArenaOverworld implements FabricClientGameTest {
 
@@ -42,6 +47,14 @@ public final class ArenaOverworld implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			// Creative, so standing in the nether's rock for a few ticks costs nothing.
 			server.runCommand("gamemode creative @a");
+			// An operator: beside PvP Dimensions only an admin may be teleported onto arena ground
+			// without an invitation, and anyone else is sent home on the next tick. Through the
+			// player list, since /op is a dedicated server's command and a singleplayer world has none.
+			server.runOnServer(s -> {
+				ServerPlayer player = connection.getServerPlayer();
+				s.getPlayerList().op(new NameAndId(player.getGameProfile()));
+				check(player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER), "the player was not made an operator");
+			});
 
 			// A table on the arena's flat ground, and the player beside it. A few ticks apart from
 			// using it: a placed block's point of interest is recorded on a later tick, and the
@@ -55,6 +68,7 @@ public final class ArenaOverworld implements FabricClientGameTest {
 				check(Main.villages(s.overworld()) == Main.VILLAGE_DATA_MANAGER, "the overworld lost its own villages");
 				check(Main.villages(arena) != Main.VILLAGE_DATA_MANAGER, "the arena shares the real overworld's villages");
 
+				floor(arena);
 				arena.setBlockAndUpdate(table(arena), Main.BUILDERS_TABLE_BLOCK.defaultBlockState());
 				connection.getServerPlayer().teleportTo(arena, 0.5, table(arena).getY(), 0.5, Set.of(), 0, 0, true);
 			});
@@ -115,6 +129,18 @@ public final class ArenaOverworld implements FabricClientGameTest {
 	}
 
 	/** On the stand-in's ground: bedrock and three stone, so the first air is four up. */
+	/** The stand-in's floor - bedrock under three of stone - wherever the table, player and flag go. */
+	private static void floor(ServerLevel arena) {
+		for (int x = -1; x <= 9; x++) {
+			for (int z = -1; z <= 9; z++) {
+				arena.setBlockAndUpdate(new BlockPos(x, arena.getMinY(), z), Blocks.BEDROCK.defaultBlockState());
+				for (int y = 1; y <= 3; y++) {
+					arena.setBlockAndUpdate(new BlockPos(x, arena.getMinY() + y, z), Blocks.STONE.defaultBlockState());
+				}
+			}
+		}
+	}
+
 	private static BlockPos table(ServerLevel arena) {
 		return new BlockPos(2, arena.getMinY() + 4, 0);
 	}
