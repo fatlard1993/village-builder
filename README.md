@@ -66,11 +66,10 @@ On the shared village tab: **Breaking Ground** for placing a Builder's Table, th
 
 ### Limitations
 - Overworld only. Builder's Tables placed in other dimensions will not function, with one exception: a PvP Dimensions arena on overworld ground, where a village lasts only as long as the arena and nothing about it is saved.
-- Opening the Builder's Table requires Pandorical on the player's client; see [Pandorical](#pandorical) below.
 
 ## Pandorical
 
-Pandorical is required on the server. Players need it on their client only to open the Builder's Table; one without it gets a chat message saying so instead of a screen. Everything else (the Builder, its trades, gathering and construction) works on an unmodified client.
+Village Builder goes on the server only, and **Pandorical is required there and on every player's client**: the Builder's Table and the Builder's Flag are new to the game, and a client without Pandorical has no entry for them.
 
 ## Development
 
