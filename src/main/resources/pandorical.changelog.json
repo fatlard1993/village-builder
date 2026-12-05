@@ -4,6 +4,11 @@
     "You can hurry it along as a patron, but you are not what causes it."
   ],
   "versions": {
+    "1.0.9": [
+      "Breaking Ground is earned by placing a Builder's Table, not by placing any block at all.",
+      "A builder picking a spot to survey only considers ground that is already loaded, instead of loading chunks mid-tick to look at it.",
+      "A mod menu icon: the builder villager beside the mod's builder's table, the next house the village plans glowing as an outline over it."
+    ],
     "1.0.8": [
       "Describes itself in one short line of what it adds."
     ],
