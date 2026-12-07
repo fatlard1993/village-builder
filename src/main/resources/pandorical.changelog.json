@@ -4,6 +4,9 @@
     "You can hurry it along as a patron, but you are not what causes it."
   ],
   "versions": {
+    "1.0.10": [
+      "The demo's guide is Builder as a villager, where npcd is installed."
+    ],
     "1.0.9": [
       "Breaking Ground is earned by placing a Builder's Table, not by placing any block at all.",
       "A builder picking a spot to survey only considers ground that is already loaded, instead of loading chunks mid-tick to look at it.",
