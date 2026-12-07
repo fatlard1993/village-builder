@@ -1,5 +1,6 @@
 {
   "demo": {
+    "guide": { "name": "Builder", "disguise": "minecraft:villager" },
     "name": "Village Builder",
     "icon": "village-builder:builders_table",
     "about": [
