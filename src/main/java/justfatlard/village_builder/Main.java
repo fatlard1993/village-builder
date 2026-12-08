@@ -39,12 +39,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
-import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -65,9 +65,6 @@ public class Main implements ModInitializer {
    public static final ResourceKey<Item> BUILDERS_FLAG_ITEM_KEY = ResourceKey.create(Registries.ITEM, BUILDERS_FLAG_ID);
    public static final ResourceKey<PoiType> BUILDERS_TABLE_POI_KEY = ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, BUILDERS_TABLE_ID);
    public static final ResourceKey<VillagerProfession> BUILDER_KEY = ResourceKey.create(Registries.VILLAGER_PROFESSION, BUILDER_ID);
-   public static final ResourceKey<CreativeModeTab> ITEM_GROUP_KEY = ResourceKey.create(
-      Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath("village-builder", "village_builder")
-   );
    public static final BuildersTableBlock BUILDERS_TABLE_BLOCK = new BuildersTableBlock();
    public static BlockEntityType<BuildersTableBlockEntity> BUILDERS_TABLE_BLOCK_ENTITY;
    public static final BlockItem BUILDERS_TABLE_ITEM = new BlockItem(
@@ -179,15 +176,12 @@ public class Main implements ModInitializer {
             BuildersTableFeature.tick(serverWorld);
          }
       });
-      CreativeModeTab builderGroup = FabricCreativeModeTab.builder()
-         .icon(() -> new ItemStack(BUILDERS_TABLE_ITEM))
-         .title(Component.translatable("itemGroup.village-builder.village_builder"))
-         .displayItems((context, entries) -> {
-            entries.accept(new ItemStack(BUILDERS_TABLE_ITEM));
-            entries.accept(new ItemStack(BUILDERS_FLAG_ITEM));
-         })
-         .build();
-      Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, ITEM_GROUP_KEY, builderGroup);
+      // The table among vanilla's workstation tables, after the loom that ends their run; the flag
+      // with the map and spyglass, the other things for planning ground.
+      CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output ->
+         output.insertAfter(Items.LOOM, BUILDERS_TABLE_ITEM));
+      CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output ->
+         output.insertAfter(Items.MAP, BUILDERS_FLAG_ITEM));
       if (FabricLoader.getInstance().isModLoaded("village-quests-justfatlard")) {
          BuilderQuestRegistration.register();
          LOGGER.info("Registered builder quests with village-quests");

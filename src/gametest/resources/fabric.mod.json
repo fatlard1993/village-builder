@@ -12,7 +12,8 @@
 		],
 		"fabric-client-gametest": [
 			"justfatlard.village_builder.gametest.SmokeTest",
-			"justfatlard.village_builder.gametest.ArenaOverworld"
+			"justfatlard.village_builder.gametest.ArenaOverworld",
+			"justfatlard.village_builder.gametest.CreativeTabPlacing"
 		]
 	},
 	"depends": {

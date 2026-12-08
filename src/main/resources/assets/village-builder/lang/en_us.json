@@ -1,7 +1,6 @@
 {
   "block.village-builder.builders_table": "Builder's Table",
   "entity.minecraft.villager.village-builder.builder": "Builder",
-  "itemGroup.village-builder.village_builder": "Village Builder",
   "gui.village-builder.need.housing": "Housing needed",
   "gui.village-builder.need.food": "More food production needed",
   "gui.village-builder.need.profession": "More workstations needed",
