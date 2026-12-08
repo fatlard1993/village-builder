@@ -277,8 +277,8 @@ class ConstructionOrchestrator {
       manager.notifyVillage(world, center, announcement);
 
       world.playSound(null, buildPos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 0.3F, 1.2F);
-      world.playSound(null, buildPos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6F, 0.9F);
-      world.playSound(null, buildPos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.5F, 0.8F);
+      world.playSound(null, buildPos, SoundEvents.WOOD.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.6F, 0.9F);
+      world.playSound(null, buildPos, SoundEvents.STONE.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.5F, 0.8F);
       LOGGER.info("Built {} at dawn at {}", plan.getDisplayName(), buildPos);
 
       VillageBuilderAPI.fireConstructionComplete(world, center, plan.getDisplayName(), buildPos);

@@ -24,7 +24,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import justfatlard.village_builder.world.BuildersTableFeature;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -54,6 +53,8 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 public class Main implements ModInitializer {
    private static final Logger LOGGER = LoggerFactory.getLogger("village-builder");
    public static final String MOD_ID = "village-builder";
@@ -115,7 +116,8 @@ public class Main implements ModInitializer {
       );
       Registry.register(BuiltInRegistries.ITEM, BUILDERS_TABLE_ID, BUILDERS_TABLE_ITEM);
       Registry.register(BuiltInRegistries.ITEM, BUILDERS_FLAG_ID, BUILDERS_FLAG_ITEM);
-      BUILDERS_TABLE_POI = PoiHelper.register(BUILDERS_TABLE_ID, 1, 48, BUILDERS_TABLE_BLOCK);
+      BUILDERS_TABLE_POI = PoiTypes.register(BUILDERS_TABLE_POI_KEY,
+         Set.copyOf(BUILDERS_TABLE_BLOCK.getStateDefinition().getPossibleStates()), 1, 48).value();
       BUILDER = Registry.register(
          BuiltInRegistries.VILLAGER_PROFESSION,
          BUILDER_ID,
@@ -196,7 +198,7 @@ public class Main implements ModInitializer {
          .register(
             (dispatcher, registryAccess, environment) -> dispatcher.register(
                Commands.literal("villagebuilder")
-                  .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+                  .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                   .then(
                      Commands.literal("status")
                         .executes(

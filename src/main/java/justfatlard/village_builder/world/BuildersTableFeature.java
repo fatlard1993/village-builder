@@ -107,7 +107,9 @@ public class BuildersTableFeature {
       // The square of chunks PoiManager.getInSquare walks for this radius.
       int chunkRadius = Math.floorDiv(radius, 16) + 1;
       CompletableFuture<?>[] reads = ChunkPos.rangeClosed(ChunkPos.containing(center), chunkRadius)
-         .map(poiStorage::prefetch)
+         // Null for a chunk whose points are already read.
+         .map(pos -> poiStorage.prefetch(pos.x(), pos.z()))
+         .filter(java.util.Objects::nonNull)
          .toArray(CompletableFuture[]::new);
       MinecraftServer server = world.getServer();
       CompletableFuture.allOf(reads).whenComplete((done, failed) ->

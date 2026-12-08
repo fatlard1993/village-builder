@@ -14,14 +14,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 public class BuildersTableBlock extends Block implements EntityBlock {
    public BuildersTableBlock() {
-      super(Properties.of().setId(Main.BUILDERS_TABLE_BLOCK_KEY).strength(2.5F).sound(SoundType.WOOD));
+      super(Properties.of().setId(Main.BUILDERS_TABLE_BLOCK_KEY).strength(2.5F).sound(BlockSoundSets.WOOD));
    }
 
    @Override
