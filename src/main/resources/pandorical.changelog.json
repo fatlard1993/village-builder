@@ -4,6 +4,9 @@
     "You can hurry it along as a patron, but you are not what causes it."
   ],
   "versions": {
+    "1.0.11": [
+      "The builder's table is in the Functional Blocks tab after the loom and the builder's flag in Tools and Utilities after the map, in place of a tab of their own."
+    ],
     "1.0.10": [
       "The demo's guide is Builder as a villager, where npcd is installed."
     ],
