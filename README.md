@@ -4,7 +4,7 @@ A Fabric mod that makes villages grow on their own. A new Builder villager profe
 
 ## How It Works
 
-Villages analyze their own needs (housing, food, workshops, defenses) and select construction plans accordingly. Structures are **discovered at runtime** from Minecraft's own per-biome village templates, with material requirements derived from actual block composition. A plains village builds plains structures. A taiga village builds taiga structures. No hardcoded lists.
+Villages analyze their own needs (housing, food, workshops, defenses) and select construction plans accordingly. Structures are **discovered at runtime** from Minecraft's own per-biome village house pools, with material requirements derived from actual block composition. A plains village builds plains structures. A taiga village builds taiga structures. No hardcoded list of buildings: whatever the game's village pools hold (a datapack that changes them included) is what Builders can build.
 
 The Builder villager gathers materials autonomously each dawn. You can speed things up by trading materials or depositing them in the Builder's Table. When everything's ready, the structure appears at dawn. Villagers gather to look. The cycle continues.
 
@@ -28,7 +28,7 @@ The Builder villager gathers materials autonomously each dawn. You can speed thi
 - Moves next to each new building once it is built
 
 ### Dynamic Structure Discovery
-- Scans vanilla village NBT templates at server startup across 5 biomes (plains, taiga, desert, savanna, snowy)
+- Reads the `village/<biome>/houses` template pools at server startup for 5 biomes (plains, taiga, desert, savanna, snowy), and analyzes every building they hold
 - Derives material requirements from actual block composition; bigger buildings cost more
 - Classifies structures by need: beds = housing, crops = food, workstations = profession, walls = defense
 - Other mods can register structures into the pool via the API; they compete on equal footing

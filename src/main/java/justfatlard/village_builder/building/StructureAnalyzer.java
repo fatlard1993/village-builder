@@ -4,12 +4,16 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.Map.Entry;
+import com.mojang.datafixers.util.Pair;
 import justfatlard.village_builder.village.VillageNeedsAnalyzer;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +25,9 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.levelgen.structure.pools.SinglePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.Palette;
@@ -51,6 +58,9 @@ public class StructureAnalyzer {
       Map.entry("shepherd", "Shepherd's House"),
       Map.entry("mason_house", "Mason's Workshop"),
       Map.entry("mason", "Mason's Workshop"),
+      Map.entry("masons_house", "Mason's Workshop"),
+      Map.entry("weapon_smith", "Weaponsmith's Workshop"),
+      Map.entry("accessory", "Flower Garden"),
       Map.entry("weaponsmith", "Weaponsmith's Workshop"),
       Map.entry("tool_smith", "Toolsmith's Workshop"),
       Map.entry("temple", "Temple"),
@@ -203,15 +213,11 @@ public class StructureAnalyzer {
 
    public static int discoverModStructures(ServerLevel world, StructureRegistry registry) {
       int count = 0;
-      StructureTemplateManager manager = world.getStructureTemplateManager();
-      Map<String, List<String>> vanillagePools = getVanillaVillagePools();
-
-      for (Entry<String, List<String>> biomePool : vanillagePools.entrySet()) {
+      for (Entry<String, List<Identifier>> biomePool : villageTemplates(world).entrySet()) {
          String biome = biomePool.getKey();
 
-         for (String templatePath : biomePool.getValue()) {
-            Identifier templateId = Identifier.fromNamespaceAndPath("minecraft", templatePath);
-            StructureEntry entry = analyze(world, templateId, formatDisplayName(templatePath), Set.of(biome));
+         for (Identifier templateId : biomePool.getValue()) {
+            StructureEntry entry = analyze(world, templateId, formatDisplayName(templateId.getPath()), Set.of(biome));
             if (entry != null) {
                registry.register(entry);
                count++;
@@ -230,170 +236,41 @@ public class StructureAnalyzer {
       return count;
    }
 
-   private static Map<String, List<String>> getVanillaVillagePools() {
-      Map<String, List<String>> pools = new LinkedHashMap<>();
-      pools.put(
-         "plains",
-         List.of(
-            "village/plains/houses/plains_small_house_1",
-            "village/plains/houses/plains_small_house_2",
-            "village/plains/houses/plains_small_house_3",
-            "village/plains/houses/plains_small_house_4",
-            "village/plains/houses/plains_small_house_5",
-            "village/plains/houses/plains_small_house_6",
-            "village/plains/houses/plains_small_house_7",
-            "village/plains/houses/plains_small_house_8",
-            "village/plains/houses/plains_medium_house_1",
-            "village/plains/houses/plains_medium_house_2",
-            "village/plains/houses/plains_big_house_1",
-            "village/plains/houses/plains_library_1",
-            "village/plains/houses/plains_library_2",
-            "village/plains/houses/plains_butcher_shop_1",
-            "village/plains/houses/plains_butcher_shop_2",
-            "village/plains/houses/plains_armorer_house_1",
-            "village/plains/houses/plains_fisher_cottage_1",
-            "village/plains/houses/plains_fletcher_house_1",
-            "village/plains/houses/plains_cartographer_1",
-            "village/plains/houses/plains_shepherd_house_1",
-            "village/plains/houses/plains_mason_house_1",
-            "village/plains/houses/plains_weaponsmith_1",
-            "village/plains/houses/plains_temple_3",
-            "village/plains/houses/plains_temple_4",
-            "village/plains/houses/plains_stable_1",
-            "village/plains/houses/plains_stable_2",
-            "village/plains/houses/plains_large_farm_1",
-            "village/plains/houses/plains_small_farm_1",
-            "village/plains/houses/plains_animal_pen_1",
-            "village/plains/houses/plains_animal_pen_2",
-            "village/plains/houses/plains_animal_pen_3",
-            "village/plains/houses/plains_tool_smith_1",
-            "village/plains/houses/plains_meeting_point_4",
-            "village/plains/houses/plains_meeting_point_5"
-         )
-      );
-      pools.put(
-         "taiga",
-         List.of(
-            "village/taiga/houses/taiga_small_house_1",
-            "village/taiga/houses/taiga_small_house_2",
-            "village/taiga/houses/taiga_small_house_3",
-            "village/taiga/houses/taiga_small_house_4",
-            "village/taiga/houses/taiga_small_house_5",
-            "village/taiga/houses/taiga_medium_house_1",
-            "village/taiga/houses/taiga_medium_house_2",
-            "village/taiga/houses/taiga_medium_house_3",
-            "village/taiga/houses/taiga_medium_house_4",
-            "village/taiga/houses/taiga_butcher_shop_1",
-            "village/taiga/houses/taiga_library_1",
-            "village/taiga/houses/taiga_cartographer_house_1",
-            "village/taiga/houses/taiga_fisher_cottage_1",
-            "village/taiga/houses/taiga_fletcher_house_1",
-            "village/taiga/houses/taiga_armorer_house_1",
-            "village/taiga/houses/taiga_shepherds_house_1",
-            "village/taiga/houses/taiga_mason_house_1",
-            "village/taiga/houses/taiga_weaponsmith_1",
-            "village/taiga/houses/taiga_tool_smith_1",
-            "village/taiga/houses/taiga_temple_1",
-            "village/taiga/houses/taiga_large_farm_1",
-            "village/taiga/houses/taiga_large_farm_2",
-            "village/taiga/houses/taiga_small_farm_1",
-            "village/taiga/houses/taiga_animal_pen_1"
-         )
-      );
-      pools.put(
-         "savanna",
-         List.of(
-            "village/savanna/houses/savanna_small_house_1",
-            "village/savanna/houses/savanna_small_house_2",
-            "village/savanna/houses/savanna_small_house_3",
-            "village/savanna/houses/savanna_small_house_4",
-            "village/savanna/houses/savanna_small_house_5",
-            "village/savanna/houses/savanna_small_house_6",
-            "village/savanna/houses/savanna_small_house_7",
-            "village/savanna/houses/savanna_small_house_8",
-            "village/savanna/houses/savanna_medium_house_1",
-            "village/savanna/houses/savanna_medium_house_2",
-            "village/savanna/houses/savanna_large_farm_1",
-            "village/savanna/houses/savanna_large_farm_2",
-            "village/savanna/houses/savanna_small_farm_1",
-            "village/savanna/houses/savanna_butchers_shop_1",
-            "village/savanna/houses/savanna_butchers_shop_2",
-            "village/savanna/houses/savanna_armorer_1",
-            "village/savanna/houses/savanna_fisher_cottage_1",
-            "village/savanna/houses/savanna_fletcher_house_1",
-            "village/savanna/houses/savanna_fletcher_house_2",
-            "village/savanna/houses/savanna_cartographer_1",
-            "village/savanna/houses/savanna_shepherd_1",
-            "village/savanna/houses/savanna_mason_1",
-            "village/savanna/houses/savanna_weaponsmith_1",
-            "village/savanna/houses/savanna_weaponsmith_2",
-            "village/savanna/houses/savanna_tool_smith_1",
-            "village/savanna/houses/savanna_temple_1",
-            "village/savanna/houses/savanna_temple_2"
-         )
-      );
-      pools.put(
-         "desert",
-         List.of(
-            "village/desert/houses/desert_small_house_1",
-            "village/desert/houses/desert_small_house_2",
-            "village/desert/houses/desert_small_house_3",
-            "village/desert/houses/desert_small_house_4",
-            "village/desert/houses/desert_small_house_5",
-            "village/desert/houses/desert_small_house_6",
-            "village/desert/houses/desert_small_house_7",
-            "village/desert/houses/desert_small_house_8",
-            "village/desert/houses/desert_medium_house_1",
-            "village/desert/houses/desert_medium_house_2",
-            "village/desert/houses/desert_large_farm_1",
-            "village/desert/houses/desert_small_farm_1",
-            "village/desert/houses/desert_butcher_shop_1",
-            "village/desert/houses/desert_armorer_1",
-            "village/desert/houses/desert_fisher_1",
-            "village/desert/houses/desert_cartographer_house_1",
-            "village/desert/houses/desert_shepherd_house_1",
-            "village/desert/houses/desert_mason_1",
-            "village/desert/houses/desert_weaponsmith_1",
-            "village/desert/houses/desert_tool_smith_1",
-            "village/desert/houses/desert_temple_1",
-            "village/desert/houses/desert_temple_2"
-         )
-      );
-      pools.put(
-         "snowy",
-         List.of(
-            "village/snowy/houses/snowy_small_house_1",
-            "village/snowy/houses/snowy_small_house_2",
-            "village/snowy/houses/snowy_small_house_3",
-            "village/snowy/houses/snowy_small_house_4",
-            "village/snowy/houses/snowy_small_house_5",
-            "village/snowy/houses/snowy_small_house_6",
-            "village/snowy/houses/snowy_small_house_7",
-            "village/snowy/houses/snowy_small_house_8",
-            "village/snowy/houses/snowy_medium_house_1",
-            "village/snowy/houses/snowy_medium_house_2",
-            "village/snowy/houses/snowy_medium_house_3",
-            "village/snowy/houses/snowy_library_1",
-            "village/snowy/houses/snowy_butchers_shop_1",
-            "village/snowy/houses/snowy_butchers_shop_2",
-            "village/snowy/houses/snowy_armorer_house_1",
-            "village/snowy/houses/snowy_armorer_house_2",
-            "village/snowy/houses/snowy_fisher_cottage_1",
-            "village/snowy/houses/snowy_fletcher_house_1",
-            "village/snowy/houses/snowy_cartographer_house_1",
-            "village/snowy/houses/snowy_shepherd_house_1",
-            "village/snowy/houses/snowy_mason_house_1",
-            "village/snowy/houses/snowy_mason_house_2",
-            "village/snowy/houses/snowy_weaponsmith_1",
-            "village/snowy/houses/snowy_tool_smith_1",
-            "village/snowy/houses/snowy_temple_1",
-            "village/snowy/houses/snowy_farm_1",
-            "village/snowy/houses/snowy_farm_2",
-            "village/snowy/houses/snowy_animal_pen_1",
-            "village/snowy/houses/snowy_animal_pen_2"
-         )
-      );
-      return pools;
+   /** The village biomes Builders know, each the name of a vanilla {@code village/<biome>/houses} pool. */
+   private static final List<String> VILLAGE_BIOMES = List.of("plains", "taiga", "savanna", "desert", "snowy");
+
+   /**
+    * Every building template a village of each biome can grow, read from Minecraft's own
+    * {@code minecraft:village/<biome>/houses} template pools, so the list is whatever the game (and any
+    * datapack that changes those pools) actually generates rather than a copy that drifts from it.
+    */
+   public static Map<String, List<Identifier>> villageTemplates(ServerLevel world) {
+      Registry<StructureTemplatePool> pools = world.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
+      Map<String, List<Identifier>> out = new LinkedHashMap<>();
+
+      for (String biome : VILLAGE_BIOMES) {
+         Identifier poolId = Identifier.withDefaultNamespace("village/" + biome + "/houses");
+         Optional<StructureTemplatePool> pool = pools.getOptional(poolId);
+         if (pool.isEmpty()) {
+            LOGGER.warn("No template pool {}: {} villages will have no vanilla buildings", poolId, biome);
+            continue;
+         }
+
+         Set<Identifier> templates = new LinkedHashSet<>();
+         for (Pair<StructurePoolElement, Integer> element : pool.get().getTemplates()) {
+            if (element.getFirst() instanceof SinglePoolElement single) {
+               try {
+                  templates.add(single.getTemplateLocation());
+               } catch (RuntimeException inline) {
+                  // A template given inline rather than by location has no id to build from
+               }
+            }
+         }
+
+         out.put(biome, List.copyOf(templates));
+      }
+
+      return out;
    }
 
    private static String formatDisplayName(String path) {

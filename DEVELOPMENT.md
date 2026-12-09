@@ -78,7 +78,7 @@ The registry is populated at server startup from three sources: structures **dis
 On world load:
 1. `Main` clears and repopulates the registry
 2. `registerBuildersWorkshops()` adds per-biome Builder's Workshop entries, and `registerSeasonalStructures()` adds the seasonal entries
-3. `StructureAnalyzer.discoverModStructures()` iterates known vanilla village pool paths per biome
+3. `StructureAnalyzer.discoverModStructures()` reads each biome's `minecraft:village/<biome>/houses` template pool from the registry (`villageTemplates`) and takes every single-template element's location
 4. For each template path, the analyzer loads the NBT, counts blocks via `MaterialMapping` (stone variants → cobblestone, etc.), rounds to clean stacks, classifies need (beds → housing, crops → food, workstations → profession), and registers the entry
 5. Discovered entries override fallbacks with matching IDs
 6. `runReloadCallbacks()` re-registers any mod-registered structures
