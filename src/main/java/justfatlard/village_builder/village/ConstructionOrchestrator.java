@@ -22,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -43,6 +44,11 @@ import org.slf4j.LoggerFactory;
 
 class ConstructionOrchestrator {
    private static final Logger LOGGER = LoggerFactory.getLogger("village-builder");
+   /**
+    * A building finished: three hammer knocks on wood and stone, composed on a Pandorical client
+    * (assets/village-builder/composed/built.json). A bell rung where no bell hangs says one is there.
+    */
+   private static final SoundEvent BUILT = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Main.MOD_ID, "built"));
 
    private static final int BUILD_COOLDOWN_TICKS = 2400;
    private static final int ADMIRE_DURATION_TICKS = 900;
@@ -276,7 +282,7 @@ class ConstructionOrchestrator {
       }
       manager.notifyVillage(world, center, announcement);
 
-      world.playSound(null, buildPos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 0.3F, 1.2F);
+      world.playSound(null, buildPos, BUILT, SoundSource.BLOCKS, 1.0F, 1.0F);
       world.playSound(null, buildPos, SoundEvents.WOOD.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.6F, 0.9F);
       world.playSound(null, buildPos, SoundEvents.STONE.placeSound().orElseThrow().value(), SoundSource.BLOCKS, 0.5F, 0.8F);
       LOGGER.info("Built {} at dawn at {}", plan.getDisplayName(), buildPos);

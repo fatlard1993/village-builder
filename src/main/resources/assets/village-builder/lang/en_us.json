@@ -30,5 +30,6 @@
   "message.village-builder.wrong_dimension": "§cThe Builder's Table only works in the Overworld.",
   "message.village-builder.village_full": "§eThe village has grown as large as it can. No room for new structures.",
   "message.village-builder.plan_invalid": "§cThat construction plan is no longer available. The structure may have been removed.",
-  "message.village-builder.no_table_nearby": "§cNo Builder's Table found! Materials were not added to the village."
+  "message.village-builder.no_table_nearby": "§cNo Builder's Table found! Materials were not added to the village.",
+  "subtitles.village-builder.built": "Builders finish a building"
 }

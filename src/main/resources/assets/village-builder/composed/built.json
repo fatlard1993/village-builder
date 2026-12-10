@@ -1,0 +1,15 @@
+{
+  "sound": "minecraft:block.wood.hit",
+  "volume": 0.7,
+  "pitch": [0.95, 1.05],
+  "layers": [
+    { "sound": "minecraft:block.wood.hit" },
+    { "sound": "minecraft:block.stone.hit", "volume": 0.5, "pitch": 0.9 }
+  ],
+  "pattern": [
+    { "delay": 0, "volume": 0.8 },
+    { "delay": 4, "pitch": 1.05, "volume": 0.8 },
+    { "delay": 8, "pitch": 1.12 }
+  ],
+  "subtitle": "subtitles.village-builder.built"
+}
