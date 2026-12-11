@@ -31,7 +31,7 @@ The Builder villager gathers materials autonomously each dawn. You can speed thi
 - Reads the `village/<biome>/houses` template pools at server startup for 5 biomes (plains, taiga, desert, savanna, snowy), and analyzes every building they hold
 - Derives material requirements from actual block composition; bigger buildings cost more
 - Classifies structures by need: beds = housing, crops = food, workstations = profession, walls = defense
-- Other mods can register structures into the pool via the API; they compete on equal footing
+- Other mods can register structures into the pool via the API; they compete on equal footing. A mod's building can also choose its own site, such as a pier at the water's edge, and is then offered only to villages that have somewhere for it
 
 ### Village Needs Analysis
 - Scans village conditions: housing, food supply, farmland, profession diversity, defenses
@@ -60,6 +60,7 @@ All require operator permission (level 2):
 - **village-mail**: its post offices and public mailbox join the build list. Builders send construction updates and milestone letters to players with mailboxes nearby.
 - **village-quests**: Taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey a build site (rewarded with a Builder's Flag), rush supplies.
 - **village-castles** and **poopsmith**: add their buildings to the list when installed (the Watch Keep, Walled Fort and Castle Seat, at most one per village; a latrine). With village-quests, a castle's chests count as the village's.
+- **lets-cook**, **learning-blocks** and **minedew-fishing**: add a building each, at most one per village: a smokehouse with the butcher's smoker; a schoolhouse whose class register leads into the classroom; and, for a village by the water only, a fishing pier run out from its shore, with the fisherman's barrel.
 
 ### Advancements
 On the shared village tab: **Breaking Ground** for placing a Builder's Table, then **It Takes a Village**, **Growing Community** and **Master Patron** for being within 64 blocks when a village finishes a building, its fifth, and its tenth.
