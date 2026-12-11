@@ -128,6 +128,7 @@ Scans village area to determine what to build next:
 - Completion percentage is weighted equally per material type (100% cobblestone + 0% iron = 50% complete)
 - When all materials are gathered and a Builder is present, construction triggers at dawn
 - BuildingManager tries .nbt templates first, falls back to hardcoded blueprint for Builder's Workshop
+- A template faces one of four ways at random, and is shifted after turning so that every facing covers exactly `[pos, pos+width) x [pos, pos+depth)` of the turned footprint, the ground that was levelled (`TemplateFootprint` tests it)
 - 5 biome-specific Builder's Workshop templates ship with the mod; all other structures come from vanilla discovery or mod registration
 
 #### Autonomous Gathering

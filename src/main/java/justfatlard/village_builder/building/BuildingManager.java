@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -82,6 +83,16 @@ public class BuildingManager {
    }
 
    public boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter) {
+      return this.placeTemplate(world, pos, templateId, villageCenter, ROTATIONS[world.getRandom().nextInt(ROTATIONS.length)], true);
+   }
+
+   /** A template facing one given way, never upside down: for tests, which need every facing in turn. */
+   public boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter, Rotation rotation) {
+      return this.placeTemplate(world, pos, templateId, villageCenter, rotation, false);
+   }
+
+   private boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter,
+                                 Rotation rotation, boolean prank) {
       StructureTemplateManager templateManager = world.getStructureTemplateManager();
       Optional<StructureTemplate> template = templateManager.get(templateId);
       if (template.isEmpty()) {
@@ -90,42 +101,47 @@ public class BuildingManager {
       }
 
       Vec3i size = template.get().getSize();
-      if (!this.isBuildAreaLoaded(world, pos, size.getX(), size.getZ())) {
+      boolean hasEntities = !template.get().entityInfoList.isEmpty();
+      boolean flipped = prank && isAprilFools() && !hasEntities && size.getY() >= 2 && world.getRandom().nextInt(4) == 0;
+      if (flipped) {
+         rotation = Rotation.NONE; // the upside-down prank draws the template unturned
+      }
+
+      // A template turns about its corner, so a turned building would reach back from the build
+      // position, off the ground the site search checked. Where its turned box starts relative to
+      // that corner says how far to shift it so it covers [pos, pos + width) x [pos, pos + depth),
+      // the same area that is checked for loading, levelled, and pathed from.
+      StructurePlaceSettings placementData = new StructurePlaceSettings()
+         .setMirror(Mirror.NONE)
+         .setRotation(rotation)
+         .setIgnoreEntities(false)
+         .addProcessor(JigsawReplacementProcessor.INSTANCE);
+      BoundingBox turned = template.get().getBoundingBox(placementData, BlockPos.ZERO);
+      int footprintWidth = turned.getXSpan();
+      int footprintDepth = turned.getZSpan();
+
+      if (!this.isBuildAreaLoaded(world, pos, footprintWidth, footprintDepth)) {
          LOGGER.warn("Build area at {} not fully loaded for template {}, aborting", pos, templateId);
          return false;
       }
 
-      Rotation rotation = ROTATIONS[world.getRandom().nextInt(ROTATIONS.length)];
-      int prepWidth = size.getX();
-      int prepDepth = size.getZ();
-      if (rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90) {
-         prepWidth = size.getZ();
-         prepDepth = size.getX();
-      }
-
-      int groundY = this.getGroundY(world, pos, prepWidth, prepDepth);
+      int groundY = this.getGroundY(world, pos, footprintWidth, footprintDepth);
       BlockPos groundPos = new BlockPos(pos.getX(), groundY, pos.getZ());
-      if (!this.prepareTerrainForBuilding(world, groundPos, prepWidth, prepDepth)) {
+      if (!this.prepareTerrainForBuilding(world, groundPos, footprintWidth, footprintDepth)) {
          LOGGER.warn("Terrain prep failed for template {} at {}, aborting placement", templateId, groundPos);
          return false;
       }
 
       try {
-         boolean hasEntities = !template.get().entityInfoList.isEmpty();
-         boolean flipped = isAprilFools() && !hasEntities && size.getY() >= 2 && world.getRandom().nextInt(4) == 0;
          if (flipped) {
             this.placeFlipped(world, template.get(), groundPos, size.getY());
             LOGGER.info("April Fools! Placed {} upside down at {}", templateId, groundPos);
          } else {
-            StructurePlaceSettings placementData = new StructurePlaceSettings()
-               .setMirror(Mirror.NONE)
-               .setRotation(rotation)
-               .setIgnoreEntities(false)
-               .addProcessor(JigsawReplacementProcessor.INSTANCE);
-            template.get().placeInWorld(world, groundPos, groundPos, placementData, world.getRandom(), 2);
+            BlockPos corner = groundPos.offset(-turned.minX(), 0, -turned.minZ());
+            template.get().placeInWorld(world, corner, corner, placementData, world.getRandom(), 2);
          }
 
-         this.connectToNearestPath(world, groundPos, prepWidth, prepDepth, villageCenter);
+         this.connectToNearestPath(world, groundPos, footprintWidth, footprintDepth, villageCenter);
          return true;
       } catch (Exception e) {
          LOGGER.error("Template placement failed at {} for {}: {}", groundPos, templateId, e.getMessage());
