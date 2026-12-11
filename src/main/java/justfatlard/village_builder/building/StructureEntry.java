@@ -5,7 +5,9 @@ import java.util.Set;
 import justfatlard.village_builder.api.BuildPlanProvider;
 import justfatlard.village_builder.api.SiteFinder;
 import justfatlard.village_builder.village.VillageNeedsAnalyzer;
+import net.minecraft.core.Vec3i;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * @param limitGroup    structures sharing a group count against one another for
@@ -86,6 +88,26 @@ public record StructureEntry(
       if (limitGroup == null || limitGroup.isBlank()) {
          limitGroup = id.toString();
       }
+   }
+
+   /**
+    * The square a village searches, checks and keeps clear for this entry: at least the longer
+    * side of the template it places, whatever clearance it was registered with, since a template
+    * placed in any facing covers {@code [pos, pos + width) x [pos, pos + depth)} of its turned box.
+    * A procedural entry, or a hand-coded blueprint, keeps the clearance it was given; so does a
+    * template the server cannot load (it will not be built either). The template manager keeps
+    * what it loads, so asking again costs a map lookup.
+    */
+   public int clearanceIn(ServerLevel world) {
+      if (this.planProvider != null || StructureType.fromId(this.id.getPath()) != null) {
+         return this.clearanceSize;
+      }
+      return world.getStructureTemplateManager().get(this.id)
+         .map(template -> {
+            Vec3i size = template.getSize();
+            return Math.max(this.clearanceSize, Math.max(size.getX(), size.getZ()));
+         })
+         .orElse(this.clearanceSize);
    }
 
    /** Whether this entry is capped at all. */

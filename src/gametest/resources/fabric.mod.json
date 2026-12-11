@@ -15,7 +15,8 @@
 			"justfatlard.village_builder.gametest.ArenaOverworld",
 			"justfatlard.village_builder.gametest.CreativeTabPlacing",
 			"justfatlard.village_builder.gametest.VillageTemplates",
-			"justfatlard.village_builder.gametest.TemplateFootprint"
+			"justfatlard.village_builder.gametest.TemplateFootprint",
+			"justfatlard.village_builder.gametest.TemplateClearance"
 		]
 	},
 	"depends": {

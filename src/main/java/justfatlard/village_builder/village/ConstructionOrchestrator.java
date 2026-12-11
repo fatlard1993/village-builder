@@ -183,7 +183,9 @@ class ConstructionOrchestrator {
       StructureType resolvedType = StructureType.fromId(plan.getStructureId().getPath());
       int clearanceSize;
       if (registryEntry != null) {
-         clearanceSize = registryEntry.clearanceSize();
+         // The template's own size, not only what its registering mod said: one registered too
+         // small would be sited on, and claim, less ground than it stands on.
+         clearanceSize = registryEntry.clearanceIn(world);
       } else if (resolvedType != null) {
          clearanceSize = resolvedType.getFootprintSize();
       } else {
