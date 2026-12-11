@@ -308,6 +308,40 @@ public class VillageBuilderAPI {
       }
    }
 
+   /**
+    * Register a procedural structure that chooses its own site: a pier, a mill on a river, anything
+    * that belongs on ground the ordinary search for a level, clear patch would never pick. The
+    * finder decides both whether a village is offered it at all and where it goes; the plan it
+    * leads to is placed verbatim at the finder's origin, with no ground prepared. See
+    * {@link SiteFinder} for the contract.
+    */
+   public static void registerProceduralPersistent(
+      Identifier id,
+      String displayName,
+      Set<VillageNeedsAnalyzer.VillageNeed> needs,
+      List<StructureType.MaterialRequirement> requirements,
+      Set<String> biomePreferences,
+      int clearanceSize,
+      String limitGroup,
+      int maxPerVillage,
+      BuildPlanProvider provider,
+      SiteFinder siteFinder
+   ) {
+      Runnable registration = () -> {
+         StructureEntry entry = new StructureEntry(
+            id, displayName, needs, requirements, biomePreferences, clearanceSize,
+            StructureEntry.Source.MOD_REGISTERED, limitGroup, maxPerVillage, provider, siteFinder
+         );
+         Main.STRUCTURE_REGISTRY.register(entry);
+         LOGGER.info("Registered sited procedural structure: {} ({}), limit {} per village in group '{}'",
+            id, needs, maxPerVillage, entry.limitGroup());
+      };
+      Main.STRUCTURE_REGISTRY.addReloadCallback(registration);
+      if (Main.STRUCTURE_REGISTRY.isInitialized()) {
+         registration.run();
+      }
+   }
+
    public static void registerTemplatePersistent(
       Identifier templateId,
       String displayName,

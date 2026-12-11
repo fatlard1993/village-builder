@@ -154,17 +154,31 @@ public class VillageNeedsAnalyzer {
     */
    private List<StructureEntry> withinVillageLimits(List<StructureEntry> entries) {
       VillageData data = Main.villages(this.world).getExistingVillageData(this.world, this.villageCenter);
-      if (data == null) {
-         return entries;
-      }
 
       List<StructureEntry> allowed = new ArrayList<>(entries.size());
       for (StructureEntry entry : entries) {
-         if (data.canBuild(entry)) {
+         if ((data == null || data.canBuild(entry)) && this.hasSiteFor(entry)) {
             allowed.add(entry);
          }
       }
       return allowed;
+   }
+
+   /**
+    * Whether this village has anywhere for the entry: always, for one that takes the ordinary
+    * search; for one with its own {@link justfatlard.village_builder.api.SiteFinder}, whether the
+    * finder can name a site. A finder that throws is taken as no site.
+    */
+   private boolean hasSiteFor(StructureEntry entry) {
+      if (entry.siteFinder() == null) {
+         return true;
+      }
+      try {
+         return entry.siteFinder().findSite(this.world, this.villageCenter, this.world.getRandom()) != null;
+      } catch (Exception e) {
+         LOGGER.warn("Site finder for {} failed at {}: {}", entry.id(), this.villageCenter, e.getMessage());
+         return false;
+      }
    }
 
    public StructurePlan getRecommendedPlan() {

@@ -201,7 +201,10 @@ class ConstructionOrchestrator {
          return;
       }
 
-      BlockPos buildPos = this.findBuildingSpot(world, villageData, clearanceSize);
+      boolean sited = registryEntry != null && registryEntry.planProvider() != null && registryEntry.siteFinder() != null;
+      BlockPos buildPos = sited
+         ? this.findSitedSpot(world, villageData, registryEntry, clearanceSize)
+         : this.findBuildingSpot(world, villageData, clearanceSize);
       if (buildPos == null) {
          villageData.restoreInventory(snapshot);
          villageData.incrementPlacementFailures();
@@ -244,7 +247,7 @@ class ConstructionOrchestrator {
       boolean built;
       if (procedural) {
          built = Main.BUILDING_MANAGER.placeBuildPlan(world, buildPos, registryEntry.planProvider(),
-            VillageDataManager.getVillageBiome(world, center), clearanceSize, center);
+            VillageDataManager.getVillageBiome(world, center), clearanceSize, center, sited);
       } else {
          built = resolvedType != null
             ? Main.BUILDING_MANAGER.buildStructure(world, buildPos, resolvedType, center)
@@ -406,6 +409,28 @@ class ConstructionOrchestrator {
       villageData.setVillageCenter(newCenter);
 
       LOGGER.info("Workbench relocated from {} to {} near new build at {}", oldCenter, newCenter, buildPos);
+   }
+
+   /**
+    * Where a structure with its own {@link justfatlard.village_builder.api.SiteFinder} goes: the
+    * finder's answer, unless it is outside the border or on top of something this village built.
+    */
+   private BlockPos findSitedSpot(ServerLevel world, VillageData villageData, StructureEntry entry, int clearanceSize) {
+      BlockPos site;
+      try {
+         site = entry.siteFinder().findSite(world, villageData.getVillageCenter(), world.getRandom());
+      } catch (Exception e) {
+         LOGGER.warn("Site finder for {} failed at {}: {}", entry.id(), villageData.getVillageCenter(), e.getMessage());
+         return null;
+      }
+      if (site == null) return null;
+      WorldBorder worldBorder = world.getWorldBorder();
+      if (!worldBorder.isWithinBounds(site)
+            || !worldBorder.isWithinBounds(site.offset(clearanceSize, 0, clearanceSize))
+            || villageData.overlapsExistingStructure(site, clearanceSize)) {
+         return null;
+      }
+      return site;
    }
 
    private BlockPos findBuildingSpot(ServerLevel world, VillageData villageData, int clearanceSize) {

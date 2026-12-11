@@ -149,8 +149,18 @@ public class BuildingManager {
     */
    public boolean placeBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
                                  String biomeKey, int clearanceSize, BlockPos villageCenter) {
-      int groundY = this.getGroundY(world, pos, clearanceSize, clearanceSize);
-      BlockPos groundPos = new BlockPos(pos.getX(), groundY, pos.getZ());
+      return this.placeBuildPlan(world, pos, provider, biomeKey, clearanceSize, villageCenter, false);
+   }
+
+   /**
+    * @param sited {@code pos} came from the entry's own {@link justfatlard.village_builder.api.SiteFinder}:
+    *              it is the plan's origin exactly, and the ground is the plan's to deal with, so
+    *              it is neither moved to the surface nor levelled.
+    */
+   public boolean placeBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
+                                 String biomeKey, int clearanceSize, BlockPos villageCenter, boolean sited) {
+      BlockPos groundPos = sited ? pos
+         : new BlockPos(pos.getX(), this.getGroundY(world, pos, clearanceSize, clearanceSize), pos.getZ());
       Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(world.getRandom());
 
       try {
@@ -166,7 +176,7 @@ public class BuildingManager {
             LOGGER.warn("Build area at {} not fully loaded for procedural plan, aborting", groundPos);
             return false;
          }
-         if (!this.prepareTerrainForBuilding(world, groundPos, size.getX(), size.getZ())) {
+         if (!sited && !this.prepareTerrainForBuilding(world, groundPos, size.getX(), size.getZ())) {
             LOGGER.warn("Terrain prep failed for procedural plan at {}, aborting placement", groundPos);
             return false;
          }

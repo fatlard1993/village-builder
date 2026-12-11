@@ -181,7 +181,7 @@ Public methods:
 - `isNeededForConstruction(ServerLevel, BlockPos, Item)`: check if item is needed for current plan
 - `getConstructionStatus(ServerLevel, BlockPos)`: get current construction status text (null if no plan)
 - `registerStructure(...)` / `registerStructurePersistent(...)` / `registerTemplatePersistent(...)`: register structures into the build pool; persistent variants survive world reloads via reload callbacks. A `registerStructurePersistent` overload takes a limit group and a per-village maximum
-- `registerProceduralPersistent(...)`: register a structure whose blocks a `BuildPlanProvider` computes at build time (returns a `BuildPlan`), with limit group and per-village maximum
+- `registerProceduralPersistent(...)`: register a structure whose blocks a `BuildPlanProvider` computes at build time (returns a `BuildPlan`), with limit group and per-village maximum. An overload also takes a `SiteFinder`, for a structure that needs particular ground (minedew-fishing's pier, at the water's edge): a village is offered it only while the finder can name a site, and at dawn the plan goes exactly where the finder says, with no ground levelled under it, since levelling a shore would fill it in. The plan brings its own footing and its `size` covers every block it places
 - `registerLimitGroupSeeder(String, LimitGroupSeeder)`: count structures of a limit group already in a village (placed by worldgen or by hand) when its data is first created
 - `onConstructionComplete(ConstructionListener)` / `onPlanChanged(PlanChangedListener)`: event hooks
 
