@@ -4,6 +4,11 @@
     "You can hurry it along as a patron, but you are not what causes it."
   ],
   "versions": {
+    "1.0.15": [
+      "Builders can put up a building another mod gives them that needs particular ground, like a pier at the water's edge, and offer it only to villages that have such ground.",
+      "Buildings put up by village builders stand on the ground that was cleared for them, whichever way they face.",
+      "Village builders clear and keep room for the whole of a building another mod gives them, so a post office no longer crowds its neighbours."
+    ],
     "1.0.14": [
       "A finished building is marked by three hammer knocks, for a Pandorical player, in place of a bell where no bell hangs."
     ],
