@@ -61,6 +61,7 @@ All require operator permission (level 2):
 - **village-quests**: Taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey a build site (rewarded with a Builder's Flag), rush supplies.
 - **village-castles** and **poopsmith**: add their buildings to the list when installed (the Watch Keep, Walled Fort and Castle Seat, at most one per village; a latrine). With village-quests, a castle's chests count as the village's.
 - **lets-cook**, **learning-blocks**, **minecart-mania** and **minedew-fishing**: add a building each, at most one per village: a smokehouse with the butcher's smoker; a schoolhouse whose class register leads into the classroom; a railway station with a stretch of line and the mason's stonecutter; and, for a village by the water only, a fishing pier run out from its shore, with the fisherman's barrel.
+- **big-boats**: for a village by the water only, at most one, a boatwright's slip run out from its shore, with a workbench and timber, and a little sailing boat moored alongside: whoever takes her helm first sails her away and keeps her.
 
 ### Advancements
 On the shared village tab: **Breaking Ground** for placing a Builder's Table, then **It Takes a Village**, **Growing Community** and **Master Patron** for being within 64 blocks when a village finishes a building, its fifth, and its tenth.
