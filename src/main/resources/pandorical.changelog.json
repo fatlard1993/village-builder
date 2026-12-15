@@ -5,6 +5,9 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.16": [
+      "Villages celebrate the seasons: at certain times of year, special buildings join what a Builder may raise."
+    ],
     "1.0.15": [
       "Builders can put up a building another mod gives them that needs particular ground, like a pier at the water's edge, and offer it only to villages that have such ground.",
       "Buildings put up by village builders stand on the ground that was cleared for them, whichever way they face.",
