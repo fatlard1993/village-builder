@@ -3,6 +3,7 @@
     "Villages grow on their own. A Builder villager works out what the village is short of, gathers materials, and raises a real structure at dawn.",
     "You can hurry it along as a patron, but you are not what causes it."
   ],
+  "group": "The world",
   "versions": {
     "1.0.15": [
       "Builders can put up a building another mod gives them that needs particular ground, like a pier at the water's edge, and offer it only to villages that have such ground.",
