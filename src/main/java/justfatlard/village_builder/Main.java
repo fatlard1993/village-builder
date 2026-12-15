@@ -305,7 +305,7 @@ public class Main implements ModInitializer {
                         world, playerPos, provider,
                         justfatlard.village_builder.api.VillageBuilderAPI.BIOME_PLAINS, 7, playerPos);
                      source.sendSuccess(() -> Component.literal(
-                        ok ? "Test plan placed." : "Test plan placement failed - see log."), false);
+                        ok ? "Test plan placed." : "Test plan placement failed; the server log says why."), false);
                      return ok ? 1 : 0;
                   }))
             )
