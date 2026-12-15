@@ -263,7 +263,7 @@ public class Main implements ModInitializer {
                         data.clearCurrentPlan();
                         data.clearAnalyzer();
                         villages(world).markPersistentDirty();
-                        source.sendSuccess(() -> Component.literal("Plan cleared. A new plan will be assigned at next tick."), false);
+                        source.sendSuccess(() -> Component.literal("Plan cleared. The village is given a new one in a moment."), false);
                         return 1;
                      }
                   }))
