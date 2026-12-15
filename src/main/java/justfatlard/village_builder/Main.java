@@ -94,6 +94,7 @@ public class Main implements ModInitializer {
    }
 
    public void onInitialize() {
+      justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/villagebuilder", "For operators: the nearest village's building plan and how far along it is");
       // Mirror the block and items into Pandorical's content registry: clients build
       // their copy from these declarations, and a block that is only in vanilla's
       // registries leaves them guessing at it.
