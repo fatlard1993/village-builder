@@ -17,7 +17,7 @@
       "Builders build every house in the game's own village pools, so snowy villages get the Shepherd's House 26.4 fixed, and the mason's, fisher's, weaponsmith's, farm and tannery houses that a stale list had misnamed or missed."
     ],
     "1.0.12": [
-      "Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
+      "Runs on Minecraft 26.4."
     ],
     "1.0.11": [
       "The builder's table is in the Functional Blocks tab after the loom and the builder's flag in Tools and Utilities after the map, in place of a tab of their own."
@@ -30,9 +30,6 @@
       "A builder picking a spot to survey only considers ground that is already loaded, instead of loading chunks mid-tick to look at it.",
       "A mod menu icon: the builder villager beside the mod's builder's table, the next house the village plans glowing as an outline over it."
     ],
-    "1.0.8": [
-      "Describes itself in one short line of what it adds."
-    ],
     "1.0.7": [
       "Looking for a village's bell reads the nearby chunks' records in the background first, instead of waiting on the disk in the middle of a tick.",
       "A second world opened in the same game gets builder's tables at its villages, instead of skipping ground the first world already searched.",
@@ -41,9 +38,6 @@
     "1.0.6": [
       "A village's builder's table is looked for after a chunk loads, not inside its load.",
       "Works in a PvP Dimensions arena, and a demo to play there."
-    ],
-    "1.0.5": [
-      "Drop changelog notes for changes nothing in the game shows."
     ],
     "1.0.2": [
       "A Builder caught by a zombie wears a zombie Builder's own look, not a missing texture."
