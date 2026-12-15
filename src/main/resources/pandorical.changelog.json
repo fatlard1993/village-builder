@@ -27,8 +27,7 @@
     ],
     "1.0.9": [
       "Breaking Ground is earned by placing a Builder's Table, not by placing any block at all.",
-      "A builder picking a spot to survey only considers ground that is already loaded, instead of loading chunks mid-tick to look at it.",
-      "A mod menu icon: the builder villager beside the mod's builder's table, the next house the village plans glowing as an outline over it."
+      "A builder picking a spot to survey only considers ground that is already loaded, instead of loading chunks mid-tick to look at it."
     ],
     "1.0.7": [
       "Looking for a village's bell reads the nearby chunks' records in the background first, instead of waiting on the disk in the middle of a tick.",
