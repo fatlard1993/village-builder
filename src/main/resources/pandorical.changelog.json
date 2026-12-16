@@ -19,9 +19,6 @@
     "1.0.13": [
       "Builders build every house in the game's own village pools, so snowy villages get the Shepherd's House 26.4 fixed, and the mason's, fisher's, weaponsmith's, farm and tannery houses that a stale list had misnamed or missed."
     ],
-    "1.0.12": [
-      "Runs on Minecraft 26.4."
-    ],
     "1.0.11": [
       "The builder's table is in the Functional Blocks tab after the loom and the builder's flag in Tools and Utilities after the map, in place of a tab of their own."
     ],
