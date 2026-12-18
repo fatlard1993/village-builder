@@ -16,7 +16,8 @@
 			"justfatlard.village_builder.gametest.CreativeTabPlacing",
 			"justfatlard.village_builder.gametest.VillageTemplates",
 			"justfatlard.village_builder.gametest.TemplateFootprint",
-			"justfatlard.village_builder.gametest.TemplateClearance"
+			"justfatlard.village_builder.gametest.TemplateClearance",
+			"justfatlard.village_builder.gametest.Showcase"
 		]
 	},
 	"depends": {

@@ -4,6 +4,8 @@
 
 Villages grow on their own. Their Builder works out what the village is short of, gathers for it, and one dawn the house is standing. You can hurry it along; you are not what causes it.
 
+![A freshly built plains house of cobblestone and oak on open grass, villagers gathered in front of it beside the Builder's Table](screenshots/new-house.jpg)
+
 ## How it works
 
 Villages work out their own needs (housing, food, workshops, defenses) and choose what to build next. A plains village builds plains houses, a taiga village taiga ones: whatever the game's own villages are made of, and the bigger the building, the more it costs.
