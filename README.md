@@ -41,17 +41,17 @@ The Builder villager gathers materials autonomously each dawn. You can speed thi
 Villages celebrate the seasons with special structures that appear in the build pool at certain times of year. Keep an eye on your villages during the holidays.
 
 ### With other mods
-- **village-mail**: its post offices and public mailbox join the build list. Builders send construction updates and milestone letters to players with mailboxes nearby.
-- **village-quests**: Taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey a build site (rewarded with a Builder's Flag), rush supplies.
-- **village-castles** and **poopsmith**: add their buildings to the list when installed (the Watch Keep, Walled Fort and Castle Seat, at most one per village; a latrine). With village-quests, a castle's chests count as the village's.
-- **lets-cook**, **learning-blocks**, **minecart-mania** and **minedew-fishing**: add a building each, at most one per village: a smokehouse with the butcher's smoker; a schoolhouse whose class register leads into the classroom; a railway station with a stretch of line and the mason's stonecutter; and, for a village by the water only, a fishing pier run out from its shore, with the fisherman's barrel.
-- **big-boats**: for a village by the water only, at most one, a boatwright's slip run out from its shore, with a workbench and timber, and a little sailing boat moored alongside: whoever takes her helm first sails her away and keeps her.
+- **[village-mail](https://github.com/fatlard1993/village-mail)**: its post offices and public mailbox join the build list. Builders send construction updates and milestone letters to players with mailboxes nearby.
+- **[village-quests](https://github.com/fatlard1993/village-quests)**: taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey a build site (rewarded with a Builder's Flag), rush supplies.
+- **[village-castles](https://github.com/fatlard1993/village-castles)** and **[poopsmith](https://github.com/fatlard1993/poopsmith)**: add their buildings to the list when installed (the Watch Keep, Walled Fort and Castle Seat, at most one per village; a latrine). With village-quests, a castle's chests count as the village's.
+- **[lets-cook](https://github.com/fatlard1993/lets-cook)**, **[learning-blocks](https://github.com/fatlard1993/learning-blocks)**, **[minecart-mania](https://github.com/fatlard1993/minecart-mania)** and **[minedew-fishing](https://github.com/fatlard1993/minedew-fishing)**: add a building each, at most one per village: a smokehouse with the butcher's smoker; a schoolhouse whose class register leads into the classroom; a railway station with a stretch of line and the mason's stonecutter; and, for a village by the water only, a fishing pier run out from its shore, with the fisherman's barrel.
+- **[big-boats](https://github.com/fatlard1993/big-boats)**: for a village by the water only, at most one, a boatwright's slip run out from its shore, with a workbench and timber, and a little sailing boat moored alongside: whoever takes her helm first sails her away and keeps her.
 
 ### Advancements
 On the shared village tab: **Breaking Ground** for placing a Builder's Table, then **It Takes a Village**, **Growing Community** and **Master Patron** for being within 64 blocks when a village finishes a building, its fifth, and its tenth.
 
 ### Limitations
-- Overworld only. Builder's Tables placed in other dimensions will not function, with one exception: a PvP Dimensions arena on overworld ground, where a village lasts only as long as the arena and nothing about it is saved.
+- Overworld only. Builder's Tables placed in other dimensions will not function, with one exception: a [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) arena on overworld ground, where a village lasts only as long as the arena and nothing about it is saved.
 
 ## For server owners
 
@@ -78,7 +78,7 @@ All require operator permission (level 2):
 
 ### Pandorical
 
-Village Builder goes on the server only, and **Pandorical is required there and on every player's client**: the Builder's Table and the Builder's Flag are new to the game, and a client without Pandorical has no entry for them.
+Village Builder goes on the server only, with [Fabric API](https://modrinth.com/mod/fabric-api) beside it, and **[Pandorical](https://github.com/fatlard1993/pandorical) is required there and on every player's client**: the Builder's Table and the Builder's Flag are new to the game, and a client without Pandorical has no entry for them.
 
 ### Development
 
