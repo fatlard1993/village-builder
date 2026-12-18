@@ -12,48 +12,17 @@ Villages work out their own needs (housing, food, workshops, defenses) and choos
 
 The Builder villager gathers materials autonomously each dawn. You can speed things up by trading materials or depositing them in the Builder's Table. When everything's ready, the structure appears at dawn. Villagers gather to look.
 
-## Features
+## What to know first
 
-### The Builder
-- New "Builder" villager profession with 5 trade levels
-- Uses the Builder's Table as their workstation
-- Buys building materials, a new tier at each level (stone, logs, planks, glass/wool/terracotta/bricks, metals/tools/leather); materials sold to a Builder go into the village's stock
-- Pricing follows the current plan: materials it is short of fetch more, materials it has nearly enough of fetch less
-- Sells structure plans from level 2 that let you nudge the village's direction
-- Sells a Builder's Flag at level 5 (4 emeralds): right-click the ground within 64 blocks of a Builder's Table and the village's next building goes there, if the spot is clear
-- Gathers materials autonomously each dawn (rate scales with number of builders)
+- **The Builder** is a villager profession with 5 trade levels. It buys building materials, sells structure plans from level 2 that let you nudge the village's direction, and sells a Builder's Flag at level 5 that says where the next building goes.
+- **The Builder's Table** is its workstation: a shared village inventory where players can deposit building materials, showing the current construction plan, progress percentage, and material requirements. It spawns naturally in new villages and may appear in existing ones near bells.
+- **Other mods of the suite** add their buildings to the list when installed: post offices, castles, a smokehouse, a schoolhouse, a railway station, a fishing pier and a boatwright's slip among them.
+- Overworld only.
 
-### The Builder's Table
-- Custom workstation block that is the village construction hub
-- Opens a shared village inventory where players can deposit building materials
-- Shows the current construction plan, progress percentage, and material requirements
-- Crafted from a Crafting Table + Smithing Table + Stonecutter + Furnace (2x2)
-- Spawns naturally in new villages and may appear in existing ones near bells
-- Moves next to each new building once it is built
+## Learn more
 
-### Construction
-- Plans auto-assigned on village discovery and after each completed build
-- Players can buy alternative plans from Builder villagers to influence the direction
-- Materials tracked in a shared 27-slot inventory: what you see is what the village has
-- Construction triggers at dawn when all materials are gathered and a Builder is present
-- Villagers gather to admire new buildings; nearby players receive chat announcements
-
-### Seasonal surprises
-
-Villages celebrate the seasons with special structures that appear in the build pool at certain times of year. Keep an eye on your villages during the holidays.
-
-### With other mods
-- **[village-mail](https://github.com/fatlard1993/village-mail)**: its post offices and public mailbox join the build list. Builders send construction updates and milestone letters to players with mailboxes nearby.
-- **[village-quests](https://github.com/fatlard1993/village-quests)**: taking items out of the Builder's Table costs reputation. Build announcements include village names. Three custom quest types: fetch materials, survey a build site (rewarded with a Builder's Flag), rush supplies.
-- **[village-castles](https://github.com/fatlard1993/village-castles)** and **[poopsmith](https://github.com/fatlard1993/poopsmith)**: add their buildings to the list when installed (the Watch Keep, Walled Fort and Castle Seat, at most one per village; a latrine). With village-quests, a castle's chests count as the village's.
-- **[lets-cook](https://github.com/fatlard1993/lets-cook)**, **[learning-blocks](https://github.com/fatlard1993/learning-blocks)**, **[minecart-mania](https://github.com/fatlard1993/minecart-mania)** and **[minedew-fishing](https://github.com/fatlard1993/minedew-fishing)**: add a building each, at most one per village: a smokehouse with the butcher's smoker; a schoolhouse whose class register leads into the classroom; a railway station with a stretch of line and the mason's stonecutter; and, for a village by the water only, a fishing pier run out from its shore, with the fisherman's barrel.
-- **[big-boats](https://github.com/fatlard1993/big-boats)**: for a village by the water only, at most one, a boatwright's slip run out from its shore, with a workbench and timber, and a little sailing boat moored alongside: whoever takes her helm first sails her away and keeps her.
-
-### Advancements
-On the shared village tab: **Breaking Ground** for placing a Builder's Table, then **It Takes a Village**, **Growing Community** and **Master Patron** for being within 64 blocks when a village finishes a building, its fifth, and its tenth.
-
-### Limitations
-- Overworld only. Builder's Tables placed in other dimensions will not function, with one exception: a [PvP Dimensions](https://github.com/fatlard1993/pvp-dimensions) arena on overworld ground, where a village lasts only as long as the arena and nothing about it is saved.
+- [Features](docs/features.md): the Builder's trades, the Builder's Table, how construction goes, the seasonal surprises, the advancements and the limits.
+- [With other mods](docs/other-mods.md): what each mod of the suite adds to a village's build list, and what village-mail and village-quests add besides.
 
 ## For server owners
 
