@@ -1,6 +1,6 @@
 # Village Builder
 
-<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/village-builder"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/village-builder"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Get it on ender index"></a>
 
 Villages grow on their own. Their Builder works out what the village is short of, gathers for it, and one dawn the house is standing. You can hurry it along; you are not what causes it.
 
