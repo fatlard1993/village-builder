@@ -16,13 +16,13 @@ The Builder villager gathers materials autonomously each dawn. You can speed thi
 
 - **The Builder** is a villager profession with 5 trade levels. It buys building materials, sells structure plans from level 2 that let you nudge the village's direction, and sells a Builder's Flag at level 5 that says where the next building goes.
 - **The Builder's Table** is its workstation: a shared village inventory where players can deposit building materials, showing the current construction plan, progress percentage, and material requirements. It spawns naturally in new villages and may appear in existing ones near bells.
-- **Other mods of the suite** add their buildings to the list when installed: post offices, castles, a smokehouse, a schoolhouse, a railway station, a fishing pier and a boatwright's slip among them.
+- **Other mods of the suite** add their buildings to the list when installed: post offices, castles, a smokehouse, a schoolhouse, a railway station, a fishing pier, a boatwright's slip and a gold golem among them.
 - Overworld only.
 
 ## Learn more
 
 - [Features](docs/features.md): the Builder's trades, the Builder's Table, how construction goes, the seasonal surprises, the advancements and the limits.
-- [With other mods](docs/other-mods.md): what each mod of the suite adds to a village's build list, and what village-mail and village-quests add besides.
+- [With other mods](docs/other-mods.md): what each mod of the suite adds to a village's build list, what village-mail and village-quests add besides, and where to see each building pictured.
 
 ## For server owners
 
