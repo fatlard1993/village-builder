@@ -135,7 +135,7 @@ class ConstructionOrchestrator {
 
       List<StructureType.MaterialRequirement> needed = new ArrayList<>();
       for (StructureType.MaterialRequirement req : plan.getRequirements()) {
-         if (villageData.getMaterialCount(req.item()) < req.amount()) needed.add(req);
+         if (villageData.getSupply(req.item()) < req.amount()) needed.add(req);
       }
       if (needed.isEmpty()) return;
 
@@ -144,7 +144,7 @@ class ConstructionOrchestrator {
       villageData.advanceGatheringIndex();
       int amount = Math.min(
          gatherRate(target.item()) * builderCount,
-         target.amount() - villageData.getMaterialCount(target.item())
+         target.amount() - villageData.getSupply(target.item())
       );
       if (amount <= 0) return;
 
@@ -197,7 +197,7 @@ class ConstructionOrchestrator {
          return;
       }
 
-      List<ItemStack> snapshot = villageData.snapshotAndConsumeMaterials();
+      VillageData.Stores snapshot = villageData.snapshotAndConsumeMaterials();
       if (snapshot == null) {
          LOGGER.debug("Materials no longer sufficient for {}; construction deferred", plan.getDisplayName());
          return;
@@ -208,7 +208,7 @@ class ConstructionOrchestrator {
          ? this.findSitedSpot(world, villageData, registryEntry, clearanceSize)
          : this.findBuildingSpot(world, villageData, clearanceSize);
       if (buildPos == null) {
-         villageData.restoreInventory(snapshot);
+         villageData.restoreStores(snapshot);
          villageData.incrementPlacementFailures();
          this.buildCooldowns.put(center, world.getServer().getTickCount() + BUILD_COOLDOWN_TICKS);
          LOGGER.debug("Placement failed for {} at village {} (clearance={}, built={}/{}): no valid spot found",
@@ -257,7 +257,7 @@ class ConstructionOrchestrator {
       }
 
       if (!built) {
-         villageData.restoreInventory(snapshot);
+         villageData.restoreStores(snapshot);
          this.buildCooldowns.put(center, world.getServer().getTickCount() + BUILD_COOLDOWN_TICKS);
          manager.notifyVillage(world, center, Component.translatable("message.village-builder.build_failed"));
          LOGGER.warn("Failed to build {} at {}: {} (materials restored, cooldown applied)",

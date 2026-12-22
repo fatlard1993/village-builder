@@ -5,7 +5,7 @@ import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
-public record BuildersTableData(String planName, String needReason, List<BuildersTableData.MaterialInfo> materials, int builderCount) {
+public record BuildersTableData(String planName, String needReason, List<BuildersTableData.MaterialInfo> materials, int builderCount, long heldWorth) {
    public static final StreamCodec<RegistryFriendlyByteBuf, BuildersTableData> CODEC = new StreamCodec<>() {
       @Override
       public BuildersTableData decode(RegistryFriendlyByteBuf buf) {
@@ -17,7 +17,7 @@ public record BuildersTableData(String planName, String needReason, List<Builder
             materials.add(MaterialInfo.CODEC.decode(buf));
          }
          int builderCount = buf.readVarInt();
-         return new BuildersTableData(planName, needReason, materials, builderCount);
+         return new BuildersTableData(planName, needReason, materials, builderCount, buf.readVarLong());
       }
 
       @Override
@@ -29,10 +29,11 @@ public record BuildersTableData(String planName, String needReason, List<Builder
             MaterialInfo.CODEC.encode(buf, mat);
          }
          buf.writeVarInt(data.builderCount);
+         buf.writeVarLong(data.heldWorth);
       }
    };
 
-   public static final BuildersTableData EMPTY = new BuildersTableData("", "", List.of(), 0);
+   public static final BuildersTableData EMPTY = new BuildersTableData("", "", List.of(), 0, 0);
 
    public record MaterialInfo(String itemId, int have, int need) {
       public static final StreamCodec<RegistryFriendlyByteBuf, BuildersTableData.MaterialInfo> CODEC = new StreamCodec<>() {

@@ -17,10 +17,16 @@
 - Spawns naturally in new villages and may appear in existing ones near bells
 - Moves next to each new building once it is built
 
+### Gifts
+- A village keeps whatever it is given. What its buildings are made of goes in the table's slots
+- Anything else, and whatever there is no room for, is kept as its worth in materials and counts toward what the plan is short of. The table says how much is held
+- A gift is worth what a villager would pay for it: a diamond is an emerald, and an emerald is 16 cobblestone, 8 logs, 4 iron or 2 gold. Something crafted is worth what went into it, less for wear and more for enchantments
+- Held worth never turns into items to take out, and it is lost with the village if its last Builder's Table is broken
+
 ### Construction
 - Plans auto-assigned on village discovery and after each completed build
 - Players can buy alternative plans from Builder villagers to influence the direction
-- Materials tracked in a shared 27-slot inventory: what you see is what the village has
+- Materials tracked in a shared 27-slot inventory
 - Construction triggers at dawn when all materials are gathered and a Builder is present
 - Villagers gather to admire new buildings; nearby players receive chat announcements
 

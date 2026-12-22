@@ -32,7 +32,7 @@ public class BuilderQuestRegistration {
          if (plan == null) return null;
 
          List<StructureType.MaterialRequirement> needed = plan.getRequirements().stream()
-            .filter(req -> data.getMaterialCount(req.item()) < req.amount())
+            .filter(req -> data.getSupply(req.item()) < req.amount())
             .toList();
 
          if (needed.isEmpty()) {
@@ -47,7 +47,7 @@ public class BuilderQuestRegistration {
          }
 
          StructureType.MaterialRequirement target = pickWeightedRequirement(needed, data, random);
-         int have = data.getMaterialCount(target.item());
+         int have = data.getSupply(target.item());
          int stillNeeded = target.amount() - have;
          int questAmount = Math.max(1, Math.min(stillNeeded, Math.min(32, target.amount() / 4 + 1)));
 
@@ -72,7 +72,7 @@ public class BuilderQuestRegistration {
       double[] weights = new double[needed.size()];
       for (int i = 0; i < needed.size(); i++) {
          StructureType.MaterialRequirement req = needed.get(i);
-         double shortage = 1.0 - (double) data.getMaterialCount(req.item()) / req.amount();
+         double shortage = 1.0 - (double) data.getSupply(req.item()) / req.amount();
          weights[i] = shortage;
          totalWeight += shortage;
       }

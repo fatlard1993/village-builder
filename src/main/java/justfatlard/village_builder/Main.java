@@ -16,6 +16,7 @@ import justfatlard.village_builder.building.StructureType;
 import justfatlard.village_builder.integration.BuilderMailRegistration;
 import justfatlard.village_builder.integration.BuilderQuestRegistration;
 import justfatlard.village_builder.util.VillageDimensions;
+import justfatlard.village_builder.village.GiftWorth;
 import justfatlard.village_builder.village.VillageData;
 import justfatlard.village_builder.village.VillageDataManager;
 import net.fabricmc.api.ModInitializer;
@@ -23,6 +24,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import justfatlard.village_builder.world.BuildersTableFeature;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
@@ -145,17 +147,20 @@ public class Main implements ModInitializer {
             StructureAnalyzer.discoverModStructures(world, STRUCTURE_REGISTRY);
             STRUCTURE_REGISTRY.runReloadCallbacks();
             STRUCTURE_REGISTRY.markInitialized();
+            GiftWorth.rebuild(server, world);
             VILLAGE_DATA_MANAGER.initialize(world);
          } else if (VillageDimensions.isArena(world)) {
             ARENA_VILLAGES.initializeTransient();
          }
       });
+      ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> GiftWorth.rebuild(server, server.overworld()));
       ServerLevelEvents.UNLOAD.register((server, world) -> {
          // Every world, not just arenas: the next world opened in this game has the same
          // dimension keys, and would otherwise skip its own villages as already searched.
          BuildersTableFeature.clearForWorld(world.dimension());
          if (world.dimension() == Level.OVERWORLD) {
             VILLAGE_DATA_MANAGER.reset();
+            GiftWorth.clear();
             STRUCTURE_REGISTRY.clear();
             BuildersTableFeature.forgetPendingSearches();
          } else if (VillageDimensions.isArena(world)) {
@@ -219,12 +224,13 @@ public class Main implements ModInitializer {
                                  source.sendSuccess(
                                     () -> Component.literal(
                                        String.format(
-                                          "Village at %s\n  Plan: %s (%.0f%% complete)\n  Built structures: %d\n  Gathering index: %d",
+                                          "Village at %s\n  Plan: %s (%.0f%% complete)\n  Built structures: %d\n  Gathering index: %d\n  Gifts held: %s emeralds' worth",
                                           data.getVillageCenter().toShortString(),
                                           planName,
                                           completion,
                                           builtCount,
-                                          data.getGatheringIndex()
+                                          data.getGatheringIndex(),
+                                          GiftWorth.emeralds(data.getHeldWorth())
                                        )
                                     ),
                                     false
@@ -233,7 +239,7 @@ public class Main implements ModInitializer {
                                     StringBuilder materials = new StringBuilder("  Materials:");
 
                                     for (StructureType.MaterialRequirement req : plan.getRequirements()) {
-                                       int have = data.getMaterialCount(req.item());
+                                       int have = data.getSupply(req.item());
                                        materials.append(String.format("\n    %s: %d/%d", req.item().toString(), have, req.amount()));
                                     }
 

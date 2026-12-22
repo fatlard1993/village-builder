@@ -12,7 +12,9 @@ import java.util.Map.Entry;
 import justfatlard.village_builder.Main;
 import justfatlard.village_builder.api.VillageBuilderAPI;
 import justfatlard.village_builder.integration.BuilderMailRegistration;
+import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
+import justfatlard.village_builder.building.StructureType;
 import justfatlard.village_builder.util.BuildersTableFinder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -50,6 +52,9 @@ public class VillageDataManager {
       this.persistentState.setVillages(this.villages);
       this.tickCounter = 0;
       this.notifiedThisCycle.clear();
+
+      // A village saved before villages had ids was given one just now, which has to be kept.
+      if (!this.villages.isEmpty()) this.persistentState.setDirty();
 
       int orphansRemoved = 0;
       int orphansMigrated = 0;
@@ -276,6 +281,55 @@ public class VillageDataManager {
       LOGGER.debug("Added {} materials to village at {} ({} overflow)", accepted, villageData.getVillageCenter(), overflow);
    }
 
+   /** Takes everything given, in the stores or as held worth, and returns what was taken. */
+   public List<ItemStack> receiveGift(ServerLevel world, VillageData village, List<ItemStack> gift) {
+      List<ItemStack> taken = new ArrayList<>();
+      int stored = 0;
+      long held = 0;
+      for (ItemStack stack : gift) {
+         if (stack == null || stack.isEmpty()) continue;
+         taken.add(stack.copy());
+         if (this.buildsWith(world, village, stack)) {
+            int overflow = village.tryAddMaterial(stack.getItem(), stack.getCount());
+            stored += stack.getCount() - overflow;
+            held += overflow * GiftWorth.of(stack.getItem());
+         } else {
+            held += GiftWorth.of(stack);
+         }
+      }
+      village.holdWorth(held);
+      this.markPersistentDirty();
+      if (stored > 0) {
+         this.notifyVillage(world, village.getVillageCenter(), Component.translatable("message.village-builder.donation_accepted", stored));
+      }
+      if (held > 0) {
+         this.notifyVillage(world, village.getVillageCenter(),
+            Component.translatable("message.village-builder.donation_held", GiftWorth.emeralds(held)));
+      }
+      LOGGER.info("Village at {} was given {} stack(s): {} items stored, {} emeralds' worth held",
+         village.getVillageCenter(), taken.size(), stored, GiftWorth.emeralds(held));
+      return taken;
+   }
+
+   /**
+    * Whether anything this village could be given to build asks for the item. Only as it comes new:
+    * the stores hold plain items, so a worn tool put in them could be taken out mended.
+    */
+   public boolean buildsWith(ServerLevel world, VillageData village, ItemStack stack) {
+      if (!stack.getComponentsPatch().isEmpty()) return false;
+      Item item = stack.getItem();
+      if (village.getCurrentPlan() != null && asksFor(village.getCurrentPlan().getRequirements(), item)) return true;
+      String biome = getVillageBiome(world, village.getVillageCenter());
+      for (StructureEntry entry : Main.STRUCTURE_REGISTRY.getAll()) {
+         if (entry.fitsInBiome(biome) && village.canBuild(entry) && asksFor(entry.requirements(), item)) return true;
+      }
+      return false;
+   }
+
+   private static boolean asksFor(List<StructureType.MaterialRequirement> requirements, Item item) {
+      return requirements.stream().anyMatch(req -> req.item() == item);
+   }
+
    public void setVillagePlan(ServerLevel world, BlockPos tablePos, StructurePlan plan) {
       this.setVillagePlan(world, tablePos, plan, null, null);
    }
@@ -338,6 +392,17 @@ public class VillageDataManager {
    }
 
    // --- Queries ---
+
+   public List<VillageData> getVillages() {
+      return List.copyOf(this.villages.values());
+   }
+
+   public VillageData getVillageById(UUID id) {
+      for (VillageData village : this.villages.values()) {
+         if (village.getId().equals(id)) return village;
+      }
+      return null;
+   }
 
    public int getVillageCount() {
       return this.villages.size();

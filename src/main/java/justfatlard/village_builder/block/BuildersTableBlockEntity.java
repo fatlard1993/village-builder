@@ -18,6 +18,7 @@ import justfatlard.village_builder.building.StructureType;
 import justfatlard.village_builder.integration.VillageQuestsIntegration;
 import justfatlard.village_builder.screen.BuildersTableData;
 import justfatlard.village_builder.util.VillageDimensions;
+import justfatlard.village_builder.village.GiftWorth;
 import justfatlard.village_builder.village.VillageData;
 import justfatlard.village_builder.village.VillageNeedsAnalyzer;
 import net.minecraft.core.BlockPos;
@@ -71,8 +72,9 @@ public class BuildersTableBlockEntity extends BlockEntity {
     private static final int BAR_HEIGHT = 8;
     /** The rest of the content width belongs to the percentage sitting beside the bar. */
     private static final int BAR_WIDTH = CONTENT_WIDTH - 32;
-    /** Bar, gap, the builder count, and the same inset underneath it as everywhere else. */
-    private static final int FOOTER_HEIGHT = BAR_HEIGHT + 4 + 9 + PANEL_INSET;
+    private static final int FOOTER_LINE = 10;
+    /** Bar, gap, the builder count, the gifts held, and the same inset underneath it as everywhere else. */
+    private static final int FOOTER_HEIGHT = BAR_HEIGHT + 4 + FOOTER_LINE + 9 + PANEL_INSET;
 
     /**
      * What each player has open, and what they last saw in it.
@@ -145,7 +147,7 @@ public class BuildersTableBlockEntity extends BlockEntity {
             // into is worth reporting honestly: capping it here meant nine hundred logs and
             // exactly enough logs read the same, and there was no way to tell from the table
             // whether there was anything spare in there.
-            int have = villageData.getMaterialCount(req.item());
+            int have = villageData.getSupply(req.item());
             materials.add(new BuildersTableData.MaterialInfo(itemId.toString(), have, req.amount()));
         }
 
@@ -153,7 +155,7 @@ public class BuildersTableBlockEntity extends BlockEntity {
         int builderCount = serverWorld.getEntitiesOfClass(Villager.class, searchBox,
             v -> v.getVillagerData().profession().is(Main.BUILDER_KEY)).size();
 
-        return new BuildersTableData(plan.getDisplayName(), needReason, materials, builderCount);
+        return new BuildersTableData(plan.getDisplayName(), needReason, materials, builderCount, villageData.getHeldWorth());
     }
 
     private OpenScreenS2C buildScreenDef(BuildersTableData data) {
@@ -274,6 +276,15 @@ public class BuildersTableBlockEntity extends BlockEntity {
                     ComponentType.PROP_COLOR, builders == 0 ? "#FF5555" : "#888888",
                     ComponentType.PROP_SHADOW, "true"
                 ));
+            // Counted in the numbers above but not among the slots, so said where it comes from.
+            if (data.heldWorth() > 0) {
+                builder.text("gifts", xPos, footerY + BAR_HEIGHT + 4 + FOOTER_LINE,
+                    java.util.Map.of(
+                        ComponentType.PROP_TEXT, "+ gifts: " + GiftWorth.emeralds(data.heldWorth()) + " emeralds",
+                        ComponentType.PROP_COLOR, "#888888",
+                        ComponentType.PROP_SHADOW, "true"
+                    ));
+            }
         } else {
             builder.text("no_plan", xPos, yPos,
                 java.util.Map.of(
@@ -376,7 +387,7 @@ public class BuildersTableBlockEntity extends BlockEntity {
 
         for (int i = 0; i < requirements.size(); i++) {
             StructureType.MaterialRequirement req = requirements.get(i);
-            int have = villageData.getMaterialCount(req.item());
+            int have = villageData.getSupply(req.item());
             totalCompletion += Math.min(1.0F, (float) have / req.amount());
             now.put("mat_" + i, have + "/" + req.amount() + (have >= req.amount() ? " \u2714" : ""));
         }

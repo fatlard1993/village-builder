@@ -178,7 +178,10 @@ Paths are only placed on dirt, grass, or coarse dirt; villages on sand, stone, o
 **Location**: `api/VillageBuilderAPI.java`
 
 Public methods:
-- `processDonatedMaterials(ServerLevel, BlockPos, List<ItemStack>)`: accepts building materials, returns `DonationResult` with accepted/rejected/overflow
+- `processDonatedMaterials(ServerLevel, BlockPos, List<ItemStack>)`: gives items to the village at a place, which keeps all of them; `DonationResult.rejected()` is only filled where there is no village
+- `villages(ServerLevel)` / `villageAt(ServerLevel, BlockPos)`: every village's id and where its table stands, loaded or not; the id of the one at a place. The id stays the same when the table moves
+- `donate(ServerLevel, UUID, List<ItemStack>)`: the same gift, to a village by id, loaded or not; false if it is gone
+- `describeGift(ServerLevel, UUID, ItemStack)`: what a gift would become, to show before it is given
 - `isBuildingMaterial(Item)`: check if item is in the material pool
 - `isNeededForConstruction(ServerLevel, BlockPos, Item)`: check if item is needed for current plan
 - `getConstructionStatus(ServerLevel, BlockPos)`: get current construction status text (null if no plan)
@@ -186,6 +189,10 @@ Public methods:
 - `registerProceduralPersistent(...)`: register a structure whose blocks a `BuildPlanProvider` computes at build time (returns a `BuildPlan`), with limit group and per-village maximum. An overload also takes a `SiteFinder`, for a structure that needs particular ground (minedew-fishing's pier, at the water's edge): a village is offered it only while the finder can name a site, and at dawn the plan goes exactly where the finder says, with no ground levelled under it, since levelling a shore would fill it in. The plan brings its own footing and its `size` covers every block it places
 - `registerLimitGroupSeeder(String, LimitGroupSeeder)`: count structures of a limit group already in a village (placed by worldgen or by hand) when its data is first created
 - `onConstructionComplete(ConstructionListener)` / `onPlanChanged(PlanChangedListener)`: event hooks
+
+**What becomes of a gift** (`VillageDataManager.receiveGift`, `village/GiftWorth.java`): an item some building the village could be given asks for goes in the 27 slots. Everything else, and what does not fit, is kept as worth on `VillageData`, and `getSupply` counts it toward whatever the plan is short of; it is spent when the building is paid for. It never turns into items, because players can take items out of the table and a gift would then be a way to trade junk for iron.
+
+`GiftWorth` prices in emeralds, 2,160,000 parts to one. Materials the Builder buys are worth what `BuilderTrades.baseRate` pays; other raw items what vanilla villagers pay, with a few nobody buys (ender pearls, obsidian, bells, netherite scrap) priced by hand; crafted items the cheapest way to make them, so crafting never raises a gift's worth; anything else by rarity (common 1/32 of an emerald, uncommon 1, rare 4, epic 16). Wear takes a share off and each enchantment level adds half an emerald. Prices are settled when the overworld loads and again on `/reload`.
 
 ### 6. Village Data Persistence
 **Location**: `village/VillageDataState.java` + `village/VillageDataManager.java`
@@ -197,7 +204,7 @@ Public methods:
 
 **Fuzzy matching**: If a Builder's Table is broken and replaced within 16 blocks (`FUZZY_MATCH_RADIUS`), the existing village data migrates to the new position instead of creating a new village. The needs analyzer cache is invalidated on migration.
 
-**NBT format**: Village data is serialized with `nbtVersion` (int, currently 4), `centerX/Y/Z`, `currentPlan` (structure ID string), `Inventory` (ItemStack list), `gatheringIndex`, `BuiltStructures`, `LimitGroupCounts`, and optionally `flagX/Y/Z` (preferred build site). Older versions load with defaults for missing fields. Add migration logic in `VillageData.fromNbtInternal` when incrementing `CURRENT_NBT_VERSION`.
+**NBT format**: Village data is serialized with `nbtVersion` (int, currently 5), `id`, `heldWorth`, `centerX/Y/Z`, `currentPlan` (structure ID string), `Inventory` (ItemStack list), `gatheringIndex`, `BuiltStructures`, `LimitGroupCounts`, and optionally `flagX/Y/Z` (preferred build site). Older versions load with defaults for missing fields. Add migration logic in `VillageData.fromNbtInternal` when incrementing `CURRENT_NBT_VERSION`.
 
 | nbtVersion | Changes |
 |------------|---------|
@@ -206,8 +213,9 @@ Public methods:
 | 2 | added `planPatronUuid`, `planPatronName` |
 | 3 | added `flagX/Y/Z` (preferred build site) |
 | 4 | added `LimitGroupCounts` (per-village limit group tallies) |
+| 5 | added `id` (made up on load for an older village) and `heldWorth` (gifts not kept as items) |
 
-**Table destruction**: When the Builder's Table block is broken, village inventory items are dropped as entities. The village data is cleaned up on the next orphan check cycle.
+**Table destruction**: When the Builder's Table block is broken, village inventory items are dropped as entities; the held worth of gifts goes with the village. The village data is cleaned up on the next orphan check cycle.
 
 ## Building & Testing
 
@@ -333,7 +341,7 @@ All commands require operator (permission level 2 / GAMEMASTERS):
   - **RushSuppliesQuest** (TIME_SENSITIVE, +20 rep): urgent material delivery when village is ≥60% complete; 5-minute deadline, higher reward. Offered at reputation ≥25 when nearly ready to build.
   - Quest selection is weighted by material shortage (most-needed item prioritized). Survey quests surface when all materials are gathered (reputation ≥25). Village-quests must be installed for any of this to activate; `village-builder` compileOnly-depends on its JAR (`../village-quests/build/libs/village-quests-<mod_version>.jar`, the version read from `../village-quests/gradle.properties`), and the build fails if that JAR has not been built.
   - Village names from village-quests appear in build announcements. Taking items out of the Builder's Table costs 1 reputation per change. Chests placed by procedural structures are claimed as village property (`VillageQuestsChests`). Loads conditionally when `village-quests-justfatlard` is present.
-- **village-mail**: Full integration via `VillageMailIntegration` + `BuilderMailRegistration`. village-mail registers its own post office and public mailbox templates through `registerTemplatePersistent`. Sends mail notifications to mailbox owners within 96 blocks when construction completes (first build, then every 3rd), milestone reflections at 5/10/15/20 builds, and personal notes to plan patrons (25% chance); village-wide letters go out at most once per 24000 ticks per village, and with village-quests installed an online recipient needs reputation 25+. Plan assignments intentionally do NOT trigger mail; the village doesn't chase you down with a shopping list. Uses reflection into `MailApi`: no hard dependency. The donation API (`VillageBuilderAPI.processDonatedMaterials`) remains available for village-mail to route materials into village inventories.
+- **village-mail**: Full integration via `VillageMailIntegration` + `BuilderMailRegistration`. village-mail registers its own post office and public mailbox templates through `registerTemplatePersistent`. Sends mail notifications to mailbox owners within 96 blocks when construction completes (first build, then every 3rd), milestone reflections at 5/10/15/20 builds, and personal notes to plan patrons (25% chance); village-wide letters go out at most once per 24000 ticks per village, and with village-quests installed an online recipient needs reputation 25+. Plan assignments intentionally do NOT trigger mail; the village doesn't chase you down with a shopping list. Uses reflection into `MailApi`: no hard dependency. Donations posted at a public mailbox arrive through `VillageBuilderAPI.donate`, for villages near or far.
 
 ## Installation
 
@@ -357,7 +365,7 @@ Other mods can integrate with Village Builder via `VillageBuilderAPI`. See [INTE
 import justfatlard.village_builder.api.VillageBuilderAPI;
 import justfatlard.village_builder.api.VillageBuilderAPI.DonationResult;
 
-// Process donated items: accepts building materials, rejects non-materials
+// Give a village anything: what it cannot build with is kept as its worth in materials
 DonationResult result = VillageBuilderAPI.processDonatedMaterials(
     world, donationPos, donatedItems
 );

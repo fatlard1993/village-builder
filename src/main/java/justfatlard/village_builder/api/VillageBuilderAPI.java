@@ -5,12 +5,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import justfatlard.village_builder.BuilderTrades;
 import justfatlard.village_builder.Main;
 import justfatlard.village_builder.building.MaterialMapping;
 import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType;
+import justfatlard.village_builder.util.VillageDimensions;
+import justfatlard.village_builder.village.GiftWorth;
 import justfatlard.village_builder.village.VillageData;
 import justfatlard.village_builder.village.VillageNeedsAnalyzer;
 import net.minecraft.core.BlockPos;
@@ -118,54 +121,66 @@ public class VillageBuilderAPI {
       }
    }
 
+   /**
+    * Gives items to the village at a place, which keeps all of them: what its buildings are made of
+    * goes in its stores, and the rest, with whatever the stores have no room for, is kept as its
+    * worth in materials and used for what its buildings are short of. Rejected only where there is
+    * no village.
+    */
    public static VillageBuilderAPI.DonationResult processDonatedMaterials(ServerLevel world, BlockPos donationPos, List<ItemStack> donatedItems) {
-      List<ItemStack> accepted = new ArrayList<>();
-      List<ItemStack> rejected = new ArrayList<>();
-      int overflowLost = 0;
       if (donatedItems == null || donatedItems.isEmpty()) {
-         return new VillageBuilderAPI.DonationResult(accepted, rejected, 0);
+         return new VillageBuilderAPI.DonationResult(List.of(), List.of(), 0);
       }
       VillageData villageData = Main.villages(world).getVillageData(world, donationPos);
       if (villageData == null) {
-         rejected.addAll(donatedItems);
-         return new VillageBuilderAPI.DonationResult(accepted, rejected, 0);
-      } else {
-         for (ItemStack donated : donatedItems) {
-            if (donated == null || donated.isEmpty()) continue;
-            Item donatedItem = donated.getItem();
-            int donatedCount = donated.getCount();
-            if (isBuildingMaterial(donatedItem)) {
-               int overflow = villageData.tryAddMaterial(donatedItem, donatedCount);
-               int actuallyAccepted = donatedCount - overflow;
-               if (actuallyAccepted > 0) {
-                  ItemStack acceptedStack = donated.copy();
-                  acceptedStack.setCount(actuallyAccepted);
-                  accepted.add(acceptedStack);
-               }
-
-               overflowLost += overflow;
-            } else {
-               rejected.add(donated.copy());
-            }
-         }
-
-         if (!accepted.isEmpty()) {
-            int totalAccepted = accepted.stream().mapToInt(ItemStack::getCount).sum();
-            Component notificationText = Component.translatable("message.village-builder.donation_accepted", new Object[]{totalAccepted});
-            world.players().forEach(player -> {
-               if (player.blockPosition().closerThan(donationPos, 64.0)) {
-                  player.sendSystemMessage(notificationText);
-               }
-            });
-            LOGGER.info("Accepted {} building materials for village stockpile", totalAccepted);
-         }
-
-         if (overflowLost > 0) {
-            LOGGER.warn("{} building material items lost to inventory overflow", overflowLost);
-         }
-
-         return new VillageBuilderAPI.DonationResult(accepted, rejected, overflowLost);
+         return new VillageBuilderAPI.DonationResult(List.of(), List.copyOf(donatedItems), 0);
       }
+      return new VillageBuilderAPI.DonationResult(Main.villages(world).receiveGift(world, villageData, donatedItems), List.of(), 0);
+   }
+
+   /** Every village with a Builder's Table in this world, loaded or not, and where its table stands. */
+   public static Map<UUID, BlockPos> villages(ServerLevel world) {
+      Map<UUID, BlockPos> villages = new HashMap<>();
+      if (!VillageDimensions.isVillageWorld(world)) return villages;
+      for (VillageData village : Main.villages(world).getVillages()) {
+         villages.put(village.getId(), village.getVillageCenter());
+      }
+      return villages;
+   }
+
+   /** The village whose Builder's Table is within 64 blocks of a place, or null. */
+   public static UUID villageAt(ServerLevel world, BlockPos pos) {
+      if (!VillageDimensions.isVillageWorld(world)) return null;
+      VillageData village = Main.villages(world).getVillageData(world, pos);
+      return village != null ? village.getId() : null;
+   }
+
+   /** {@link #processDonatedMaterials} to a village wherever it is, loaded or not. False, and nothing taken, if it is gone. */
+   public static boolean donate(ServerLevel world, UUID villageId, List<ItemStack> gift) {
+      VillageData village = Main.villages(world).getVillageById(villageId);
+      if (village == null) return false;
+      Main.villages(world).receiveGift(world, village, gift);
+      return true;
+   }
+
+   /** What a village would make of a gift, to finish a sentence with: "about 24 Oak Log". Null if it is gone. */
+   public static Component describeGift(ServerLevel world, UUID villageId, ItemStack gift) {
+      VillageData village = Main.villages(world).getVillageById(villageId);
+      if (village == null || gift.isEmpty()) return null;
+      if (Main.villages(world).buildsWith(world, village, gift)) {
+         return Component.translatable("message.village-builder.gift_stores");
+      }
+      long worth = GiftWorth.of(gift);
+      Item shortest = village.getShortest();
+      if (shortest != null) {
+         long makes = worth / GiftWorth.of(shortest);
+         Component name = Component.translatable(shortest.getDescriptionId());
+         if (makes < 1) return Component.translatable("message.village-builder.gift_part", name);
+         int missing = village.getCurrentPlan().getRequirements().stream().filter(req -> req.item() == shortest)
+            .mapToInt(StructureType.MaterialRequirement::amount).sum() - village.getSupply(shortest);
+         if (makes <= missing) return Component.translatable("message.village-builder.gift_material", makes, name);
+      }
+      return Component.translatable("message.village-builder.gift_worth", GiftWorth.emeralds(worth));
    }
 
    public static boolean isBuildingMaterial(Item item) {
@@ -179,7 +194,7 @@ public class VillageBuilderAPI {
 
          for (StructureType.MaterialRequirement req : currentPlan.getRequirements()) {
             if (req.item() == item) {
-               int currentCount = villageData.getMaterialCount(item);
+               int currentCount = villageData.getSupply(item);
                return currentCount < req.amount();
             }
          }
@@ -389,6 +404,11 @@ public class VillageBuilderAPI {
       void onConstruction(ServerLevel var1, BlockPos var2, String var3, BlockPos var4);
    }
 
+   /**
+    * @param accepted     every item the village kept
+    * @param rejected     everything, where there is no village to give it to; otherwise empty
+    * @param overflowLost always 0: nothing is lost for want of room. Here for mods built when it was.
+    */
    public record DonationResult(List<ItemStack> accepted, List<ItemStack> rejected, int overflowLost) {
    }
 

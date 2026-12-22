@@ -62,6 +62,18 @@ public class BuilderTrades {
 
     public static final Set<Item> MATERIAL_POOL_SET = new HashSet<>(Arrays.asList(MATERIAL_POOL));
 
+    /** What of the pool is dug, felled, sheared or smelted, and so has a price of its own rather than its ingredients'. */
+    public static final Set<Item> RAW_MATERIALS = Set.of(
+        Items.COBBLESTONE, Items.STONE, Items.STONE_BRICKS,
+        Items.OAK_LOG, Items.SPRUCE_LOG, Items.BIRCH_LOG, Items.DARK_OAK_LOG,
+        Items.JUNGLE_LOG, Items.ACACIA_LOG, Items.MANGROVE_LOG, Items.CHERRY_LOG,
+        Items.BAMBOO_BLOCK, Items.CRIMSON_STEM, Items.WARPED_STEM,
+        Items.GLASS, Items.SANDSTONE, Items.BRICKS, Items.IRON_INGOT, Items.GOLD_INGOT,
+        Items.WOOL.pick(DyeColor.WHITE), Items.WOOL.pick(DyeColor.RED), Items.WOOL.pick(DyeColor.BLUE),
+        Items.TERRACOTTA, Items.DEEPSLATE_BRICKS, Items.TUFF_BRICKS,
+        Items.COPPER_BLOCK.weathering().unaffected(), Items.LEATHER
+    );
+
     // ---------------------------------------------------------------------------
     // Per-level material tiers (items the builder will purchase from players)
     // ---------------------------------------------------------------------------
@@ -103,7 +115,7 @@ public class BuilderTrades {
     // Base exchange rates: how many of each item equals 1 emerald
     // ---------------------------------------------------------------------------
 
-    private static int baseRate(Item item) {
+    public static int baseRate(Item item) {
         if (item == Items.COBBLESTONE || item == Items.STONE || item == Items.STONE_BRICKS) return 16;
         if (item == Items.OAK_LOG || item == Items.SPRUCE_LOG || item == Items.BIRCH_LOG
                 || item == Items.DARK_OAK_LOG || item == Items.JUNGLE_LOG
@@ -276,7 +288,7 @@ public class BuilderTrades {
             return base; // not needed: base rate
         }
 
-        int have = data.getMaterialCount(item);
+        int have = data.getSupply(item);
         float fraction = (required > 0) ? (float) have / required : 1.0f;
 
         if (fraction < 0.25f) {

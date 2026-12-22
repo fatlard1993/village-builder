@@ -10,13 +10,21 @@ The Village Builder mod provides an API for other mods to interact with village 
 import justfatlard.village_builder.api.VillageBuilderAPI;
 import justfatlard.village_builder.api.VillageBuilderAPI.DonationResult;
 
-// Process donated items: returns accepted, rejected, and overflow info
+// Give items to the village at a place. It keeps all of them
 DonationResult result = VillageBuilderAPI.processDonatedMaterials(
     world, donationPos, donatedItems
 );
-// result.accepted()    = items the village kept as building materials
-// result.rejected()    = items that aren't building materials (return to sender, etc.)
-// result.overflowLost() = number of building material items that didn't fit (lost, not dropped as entities)
+// result.accepted()     = everything the village kept
+// result.rejected()     = everything, if there is no village there; otherwise empty
+// result.overflowLost() = always 0, here for mods built when a full store lost items
+
+// The same to a village anywhere, loaded or not, by the id villageAt or villages gives
+UUID village = VillageBuilderAPI.villageAt(world, villagePos);
+Map<UUID, BlockPos> everyVillage = VillageBuilderAPI.villages(world); // id -> its table
+boolean given = VillageBuilderAPI.donate(world, village, donatedItems); // false if it is gone
+
+// What a gift would become, to show before it is given: "about 8 Oak Log"
+Component becomes = VillageBuilderAPI.describeGift(world, village, stack);
 
 // Check if an item is a valid building material
 boolean valid = VillageBuilderAPI.isBuildingMaterial(Items.COBBLESTONE); // true
@@ -42,12 +50,8 @@ public class VillageMailIntegration {
             world, mailboxPos, items
         );
 
-        // result.accepted() = items the village kept as building materials
-        // result.rejected() = items that aren't building materials (return to sender, etc.)
-        // result.overflowLost() = number of items lost because the village inventory was full
-
-        if (result.overflowLost() > 0) {
-            // Handle overflow: the village's 27-slot inventory was full
+        if (!result.rejected().isEmpty()) {
+            // No village there: the items are still yours to deal with
         }
     }
 }
@@ -205,7 +209,7 @@ VillageBuilderAPI.registerStructurePersistent(
 
 ### Building Materials
 
-The full list of accepted building materials is drawn from two sources: `BuilderTrades.MATERIAL_POOL_SET` and `MaterialMapping.getAllMaterialItems()`. This includes:
+What `isBuildingMaterial` accepts is drawn from two sources: `BuilderTrades.MATERIAL_POOL_SET` and `MaterialMapping.getAllMaterialItems()`. This includes:
 - Stone types: Cobblestone, Stone, Stone Bricks, Sand, Sandstone, Bricks, Terracotta
 - Wood types: All log and plank variants (Oak, Spruce, Birch, Dark Oak, Jungle, Acacia, Mangrove, Cherry, Bamboo, Crimson, Warped)
 - Glass, Dirt, Grass Block, Clay Ball
@@ -215,11 +219,11 @@ The full list of accepted building materials is drawn from two sources: `Builder
 - Gems: Diamond
 - Special: Anvil, Bell, Book
 
-**Note:** If `processDonatedMaterials` is called and no Builder's Table exists nearby, all items are returned in `result.rejected()`.
+**Note:** If `processDonatedMaterials` is called and no Builder's Table exists nearby, all items are returned in `result.rejected()`, and nothing has been taken.
 
 **Note:** `processDonatedMaterials` sends a notification message to players within 64 blocks when materials are accepted. If your mod also sends notifications, consider suppressing your own to avoid double messages.
 
-**Note:** The village inventory has 27 slots. During trade interactions, overflow materials are dropped as item entities near the table. Via the API (`processDonatedMaterials`), overflow items are **not** dropped; they are silently lost. Check `result.overflowLost()` to detect this and handle accordingly.
+**Note:** The village inventory has 27 slots. During trade interactions, overflow materials are dropped as item entities near the table. Through `processDonatedMaterials` and `donate`, what does not fit is kept as its worth in materials instead, along with anything the village cannot build with, and goes toward whatever its buildings are short of.
 
 **Note:** All API methods access shared mutable state and should only be called from the server thread.
 

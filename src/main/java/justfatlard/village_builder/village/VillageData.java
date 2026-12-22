@@ -12,6 +12,7 @@ import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -27,7 +28,8 @@ import org.slf4j.LoggerFactory;
 
 public class VillageData {
    private static final Logger LOGGER = LoggerFactory.getLogger("village-builder");
-   private static final int CURRENT_NBT_VERSION = 4; // v4: added limitGroupCounts (empty-default on v1-v3 load)
+   private static final int CURRENT_NBT_VERSION = 5;
+   private UUID id = UUID.randomUUID();
    private BlockPos villageCenter;
    private StructurePlan currentPlan = null;
    private final NonNullList<ItemStack> inventory = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -49,6 +51,7 @@ public class VillageData {
    private final Map<String, Integer> limitGroupCounts = new HashMap<>();
    private transient VillageNeedsAnalyzer cachedAnalyzer;
    private BlockPos preferredBuildSite = null;
+   private long heldWorth = 0;
    private UUID planPatronUuid;
    private String planPatronName;
 
@@ -232,10 +235,11 @@ public class VillageData {
       this.markDirty();
    }
 
+   /** Everything the plan asks for, from the stores and, for what they are short of, the held worth of gifts. */
    public boolean hasAllMaterials() {
       if (this.currentPlan == null) return false;
       for (StructureType.MaterialRequirement req : this.currentPlan.getRequirements()) {
-         if (this.getMaterialCount(req.item()) < req.amount()) return false;
+         if (this.getSupply(req.item()) < req.amount()) return false;
       }
       return true;
    }
@@ -246,15 +250,66 @@ public class VillageData {
       if (reqs.isEmpty()) return 1.0F;
       float sum = 0.0F;
       for (StructureType.MaterialRequirement req : reqs) {
-         sum += Math.min(1.0F, (float) this.getMaterialCount(req.item()) / req.amount());
+         sum += Math.min(1.0F, (float) this.getSupply(req.item()) / req.amount());
       }
       return sum / reqs.size();
    }
 
-   public boolean tryConsumeMaterials() {
-      if (this.currentPlan == null) return false;
-      if (!this.hasAllMaterials()) return false;
+   /**
+    * What the village can count on of an item: what is in the stores, and what the held worth of
+    * gifts makes up of the plan's shortfall in it. The plan's materials are made up in the order it
+    * lists them, so the same worth is never counted toward two of them.
+    */
+   public int getSupply(Item item) {
+      int stored = this.getMaterialCount(item);
+      if (this.currentPlan == null || this.heldWorth <= 0) return stored;
+      long left = this.heldWorth;
       for (StructureType.MaterialRequirement req : this.currentPlan.getRequirements()) {
+         int made = this.madeUp(req, left);
+         if (req.item() == item) return stored + made;
+         left -= made * GiftWorth.of(req.item());
+      }
+      return stored;
+   }
+
+   private int madeUp(StructureType.MaterialRequirement req, long worth) {
+      int missing = Math.max(0, req.amount() - this.getMaterialCount(req.item()));
+      return (int) Math.min(missing, worth / GiftWorth.of(req.item()));
+   }
+
+   /** The first of the plan's materials still short once the held worth is counted, or null. */
+   public Item getShortest() {
+      if (this.currentPlan == null) return null;
+      for (StructureType.MaterialRequirement req : this.currentPlan.getRequirements()) {
+         if (this.getSupply(req.item()) < req.amount()) return req.item();
+      }
+      return null;
+   }
+
+   /** The worth of gifts that are not in the stores as items: see {@link GiftWorth}. */
+   public long getHeldWorth() {
+      return this.heldWorth;
+   }
+
+   public void holdWorth(long worth) {
+      if (worth <= 0) return;
+      this.heldWorth += worth;
+      this.markDirty();
+   }
+
+   /** What a village had before a building was paid for, to put back if it does not go up. */
+   public record Stores(List<ItemStack> inventory, long heldWorth) {
+   }
+
+   public Stores snapshotAndConsumeMaterials() {
+      if (this.currentPlan == null || !this.hasAllMaterials()) return null;
+      List<ItemStack> snapshot = new ArrayList<>(this.inventory.size());
+      for (ItemStack stack : this.inventory) {
+         snapshot.add(stack.copy());
+      }
+      Stores before = new Stores(snapshot, this.heldWorth);
+      for (StructureType.MaterialRequirement req : this.currentPlan.getRequirements()) {
+         this.heldWorth -= this.madeUp(req, this.heldWorth) * GiftWorth.of(req.item());
          int remaining = req.amount();
          for (int i = 0; i < this.inventory.size() && remaining > 0; i++) {
             ItemStack stack = this.inventory.get(i);
@@ -267,7 +322,15 @@ public class VillageData {
          }
       }
       this.markDirty();
-      return true;
+      return before;
+   }
+
+   public void restoreStores(Stores before) {
+      for (int i = 0; i < this.inventory.size() && i < before.inventory().size(); i++) {
+         this.inventory.set(i, before.inventory().get(i));
+      }
+      this.heldWorth = before.heldWorth();
+      this.markDirty();
    }
 
    private void addToInventory(ItemStack toAdd) {
@@ -289,43 +352,6 @@ public class VillageData {
       if (!toAdd.isEmpty()) {
          LOGGER.warn("Village inventory full; {}x {} could not fit", toAdd.getCount(), toAdd.getItem());
       }
-   }
-
-   public List<ItemStack> snapshotInventory() {
-      List<ItemStack> snapshot = new ArrayList<>(this.inventory.size());
-      for (ItemStack stack : this.inventory) {
-         snapshot.add(stack.copy());
-      }
-      return snapshot;
-   }
-
-   public List<ItemStack> snapshotAndConsumeMaterials() {
-      if (this.currentPlan == null || !this.hasAllMaterials()) return null;
-      List<ItemStack> snapshot = new ArrayList<>(this.inventory.size());
-      for (ItemStack stack : this.inventory) {
-         snapshot.add(stack.copy());
-      }
-      for (StructureType.MaterialRequirement req : this.currentPlan.getRequirements()) {
-         int remaining = req.amount();
-         for (int i = 0; i < this.inventory.size() && remaining > 0; i++) {
-            ItemStack stack = this.inventory.get(i);
-            if (!stack.isEmpty() && stack.getItem() == req.item()) {
-               int toRemove = Math.min(remaining, stack.getCount());
-               stack.shrink(toRemove);
-               if (stack.isEmpty()) this.inventory.set(i, ItemStack.EMPTY);
-               remaining -= toRemove;
-            }
-         }
-      }
-      this.markDirty();
-      return snapshot;
-   }
-
-   public void restoreInventory(List<ItemStack> snapshot) {
-      for (int i = 0; i < this.inventory.size() && i < snapshot.size(); i++) {
-         this.inventory.set(i, snapshot.get(i));
-      }
-      this.markDirty();
    }
 
    public void clearCurrentPlan() {
@@ -362,6 +388,11 @@ public class VillageData {
 
    public String getPlanPatronName() {
       return this.planPatronName;
+   }
+
+   /** The same village wherever its table moves to. */
+   public UUID getId() {
+      return this.id;
    }
 
    public BlockPos getVillageCenter() {
@@ -449,6 +480,8 @@ public class VillageData {
          });
       }
 
+      nbt.read("id", UUIDUtil.CODEC).ifPresent(id -> data.id = id);
+      data.heldWorth = Math.max(0L, nbt.getLongOr("heldWorth", 0L));
       data.gatheringIndex = Math.max(0, nbt.getIntOr("gatheringIndex", 0));
 
       if (nbt.contains("BuiltStructures")) {
@@ -483,6 +516,8 @@ public class VillageData {
       nbt.putInt("centerY", this.villageCenter.getY());
       nbt.putInt("centerZ", this.villageCenter.getZ());
       nbt.putInt("gatheringIndex", this.gatheringIndex);
+      nbt.store("id", UUIDUtil.CODEC, this.id);
+      nbt.putLong("heldWorth", this.heldWorth);
 
       if (this.planPatronUuid != null) {
          nbt.putString("planPatronUuid", this.planPatronUuid.toString());
