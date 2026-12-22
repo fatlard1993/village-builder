@@ -403,12 +403,12 @@ class ConstructionOrchestrator {
       }
 
       // Move the physical block
-      world.removeBlock(oldCenter, false);
+      // Moved, not broken: a broken table spills the village's stores where it stood.
+      world.removeBlock(oldCenter, true);
       world.setBlock(newCenter, Main.BUILDERS_TABLE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
 
       // Update in-memory structures immediately (POI scan will confirm on next tick)
-      this.migrateCenter(oldCenter, newCenter);
-      villageData.setVillageCenter(newCenter);
+      manager.moveVillage(oldCenter, newCenter);
 
       LOGGER.info("Workbench relocated from {} to {} near new build at {}", oldCenter, newCenter, buildPos);
    }

@@ -297,6 +297,16 @@ public class VillageDataManager {
 
    // --- Callbacks for ConstructionOrchestrator ---
 
+   /** The village's table now stands somewhere else, however far, and everything kept for it goes along. */
+   void moveVillage(BlockPos from, BlockPos to) {
+      VillageData data = this.villages.remove(from);
+      if (data == null) return;
+      this.orchestrator.migrateCenter(from, to);
+      data.setVillageCenter(to);
+      this.villages.put(to, data);
+      this.markPersistentDirty();
+   }
+
    public void markPersistentDirty() {
       if (this.persistentState != null) this.persistentState.setDirty();
    }
