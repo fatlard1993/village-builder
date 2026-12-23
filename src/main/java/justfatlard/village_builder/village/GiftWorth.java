@@ -71,6 +71,20 @@ public final class GiftWorth {
 
    private static final Map<Item, Long> PRICES = new HashMap<>();
 
+   /** One point of village standing. Divides evenly for the same reason {@link #EMERALD} does. */
+   private static final long STANDING = 2_160_000L;
+   private static final long ENCHANTMENT_STANDING = 5 * STANDING;
+   /** Standing for things a village thinks more of than one point each. */
+   private static final Map<Item, Integer> THANKS = Map.ofEntries(
+      Map.entry(Items.DIAMOND, 10), Map.entry(Items.EMERALD, 10),
+      Map.entry(Items.IRON_INGOT, 5), Map.entry(Items.RAW_IRON, 5),
+      Map.entry(Items.GOLD_INGOT, 5), Map.entry(Items.RAW_GOLD, 5),
+      // Each of these is also made out of something else, which would price it by that.
+      Map.entry(Items.LEATHER, 1), Map.entry(Items.WHEAT, 1), Map.entry(Items.SLIME_BALL, 1), Map.entry(Items.RESIN_CLUMP, 1),
+      Map.entry(Items.TOTEM_OF_UNDYING, 15), Map.entry(Items.TRIDENT, 8)
+   );
+   private static final Map<Item, Long> STANDINGS = new HashMap<>();
+
    private GiftWorth() {}
 
    private record Making(Item result, int count, List<List<Item>> ingredients, boolean cooking) {}
@@ -96,34 +110,70 @@ public final class GiftWorth {
          }
       }
 
-      settle(makings);
+      settle(makings, PRICES, false);
       // What is only ever made from itself, as a smithing template is, has no price from that.
       for (Making making : makings) {
          for (List<Item> options : making.ingredients()) {
             if (options.stream().noneMatch(PRICES::containsKey)) options.forEach(option -> PRICES.put(option, unbought(option)));
          }
       }
-      settle(makings);
+      settle(makings, PRICES, false);
+      rebuildStandings(makings, made);
       LOGGER.info("Priced {} items as gifts to a village", PRICES.size());
+   }
+
+   /**
+    * What each item earns when given and costs when taken. Nothing made is worth more than what went
+    * into it, smelting included, or a village's stores could be taken, worked and given back at a gain.
+    */
+   private static void rebuildStandings(List<Making> makings, Map<Item, Boolean> made) {
+      STANDINGS.clear();
+      thankAll(ItemTags.LOGS, 2);
+      thankAll(ItemTags.STONE_TOOL_MATERIALS, 2);
+      thankAll(ItemTags.WOOL, 1);
+      // An ore smelts into what it holds, so it is worth no less.
+      thankAll(ItemTags.IRON_ORES, 5);
+      thankAll(ItemTags.GOLD_ORES, 5);
+      thankAll(ItemTags.DIAMOND_ORES, 10);
+      thankAll(ItemTags.EMERALD_ORES, 10);
+      THANKS.forEach((item, standing) -> STANDINGS.put(item, standing * STANDING));
+      for (Making making : makings) {
+         for (List<Item> options : making.ingredients()) {
+            for (Item option : options) if (!made.containsKey(option)) STANDINGS.putIfAbsent(option, STANDING);
+         }
+      }
+      settle(makings, STANDINGS, true);
+      for (Making making : makings) {
+         for (List<Item> options : making.ingredients()) {
+            if (options.stream().noneMatch(STANDINGS::containsKey)) options.forEach(option -> STANDINGS.put(option, STANDING));
+         }
+      }
+      settle(makings, STANDINGS, true);
+   }
+
+   private static void thankAll(TagKey<Item> tag, int standing) {
+      for (Holder<Item> item : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) STANDINGS.put(item.value(), standing * STANDING);
    }
 
    /**
     * Prices what can be made from what is priced, over and over until nothing changes. Crafting only
     * ever lowers a price, so it does settle; the bound is for a recipe that makes more of a thing
     * out of itself.
+    *
+    * @param cookingLowers whether smelting lowers a price already known, as crafting does
     */
-   private static void settle(List<Making> makings) {
+   private static void settle(List<Making> makings, Map<Item, Long> prices, boolean cookingLowers) {
       boolean changed = true;
       for (int pass = 0; changed && pass < 64; pass++) {
          changed = false;
          for (Making making : makings) {
-            Long known = PRICES.get(making.result());
-            if (making.cooking() && known != null) continue;
-            long cost = cost(making);
+            Long known = prices.get(making.result());
+            if (making.cooking() && known != null && !cookingLowers) continue;
+            long cost = cost(making, prices);
             if (cost < 0) continue;
             long each = Math.max(1L, cost / making.count());
             if (known == null || each < known) {
-               PRICES.put(making.result(), each);
+               prices.put(making.result(), each);
                changed = true;
             }
          }
@@ -137,6 +187,7 @@ public final class GiftWorth {
 
    public static void clear() {
       PRICES.clear();
+      STANDINGS.clear();
    }
 
    private static List<Making> makings(MinecraftServer server, ServerLevel level) {
@@ -164,15 +215,15 @@ public final class GiftWorth {
    }
 
    /** What goes into it, less what the crafting hands back; -1 while an ingredient has no price yet. */
-   private static long cost(Making making) {
+   private static long cost(Making making, Map<Item, Long> prices) {
       long total = 0;
       for (List<Item> options : making.ingredients()) {
          long cheapest = -1;
          for (Item option : options) {
-            Long price = PRICES.get(option);
+            Long price = prices.get(option);
             if (price == null) continue;
             ItemStackTemplate left = option.getCraftingRemainder();
-            if (left != null) price = Math.max(0L, price - PRICES.getOrDefault(left.item().value(), price));
+            if (left != null) price = Math.max(0L, price - prices.getOrDefault(left.item().value(), price));
             if (cheapest < 0 || price < cheapest) cheapest = price;
          }
          if (cheapest < 0) return -1;
@@ -208,14 +259,46 @@ public final class GiftWorth {
       return each * stack.getCount() + ofContents(stack);
    }
 
+   /** The standing a stack earns when it is given, in points. */
+   public static double standing(ItemStack stack) {
+      return (double) standing(stack, true) / STANDING;
+   }
+
+   /** What a stack costs when it is taken, for {@link #points}: as if it were new, since wear can be mended. */
+   public static long standingToTake(ItemStack stack) {
+      return standing(stack, false);
+   }
+
+   /** Whole points of standing to charge for what was taken, rounded up as gifts are rounded down. */
+   public static int points(long taken) {
+      return (int) Math.min(Integer.MAX_VALUE, Math.ceilDiv(taken, STANDING));
+   }
+
+   private static long standing(ItemStack stack, boolean worn) {
+      if (stack.isEmpty()) return 0L;
+      long each = STANDINGS.getOrDefault(stack.getItem(), STANDING);
+      if (worn && stack.isDamageableItem() && stack.getMaxDamage() > 0) {
+         each = each * (stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage();
+      }
+      each += ENCHANTMENT_STANDING * (levels(stack.get(DataComponents.ENCHANTMENTS)) + levels(stack.get(DataComponents.STORED_ENCHANTMENTS)));
+      for (ItemStack inside : contents(stack)) each += standing(inside, worn);
+      return each * stack.getCount();
+   }
+
    /** What is packed inside a box or a bundle, without the box. */
    private static long ofContents(ItemStack stack) {
       long total = 0;
-      ItemContainerContents box = stack.get(DataComponents.CONTAINER);
-      if (box != null) for (ItemStackTemplate inside : box.nonEmptyItems()) total += of(inside.create());
-      BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-      if (bundle != null) for (ItemStackTemplate inside : bundle.items()) total += of(inside.create());
+      for (ItemStack inside : contents(stack)) total += of(inside);
       return total * stack.getCount();
+   }
+
+   private static List<ItemStack> contents(ItemStack stack) {
+      List<ItemStack> contents = new ArrayList<>();
+      ItemContainerContents box = stack.get(DataComponents.CONTAINER);
+      if (box != null) for (ItemStackTemplate inside : box.nonEmptyItems()) contents.add(inside.create());
+      BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+      if (bundle != null) for (ItemStackTemplate inside : bundle.items()) contents.add(inside.create());
+      return contents;
    }
 
    private static int levels(ItemEnchantments enchantments) {

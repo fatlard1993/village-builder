@@ -1,5 +1,8 @@
 package justfatlard.village_builder.block;
 
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import java.util.ArrayList;
 import justfatlard.pandorical.protocol.ComponentUpdate;
 import java.util.UUID;
@@ -21,6 +24,7 @@ import justfatlard.village_builder.util.VillageDimensions;
 import justfatlard.village_builder.village.GiftWorth;
 import justfatlard.village_builder.village.VillageData;
 import justfatlard.village_builder.village.VillageNeedsAnalyzer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -28,6 +32,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -77,15 +83,36 @@ public class BuildersTableBlockEntity extends BlockEntity {
     private static final int FOOTER_HEIGHT = BAR_HEIGHT + 4 + FOOTER_LINE + 9 + PANEL_INSET;
 
     /**
-     * What each player has open, and what they last saw in it.
-     *
-     * <p>Two things the slot-change callback cannot work out for itself. It reports every
-     * slot on every change rather than only the one that moved, so "this slot is empty" says
-     * nothing on its own - twenty-seven empty shelves read as twenty-seven withdrawals. And
-     * it is registered once for the screen type, not once per table, so the position it used
-     * to charge reputation against was whatever was passed at startup: {@code BlockPos.ZERO}.
+     * A table someone has open. {@code stock} is what its stores held after the last change that was
+     * accounted for, so what a click moved can be told from what the village or another player did.
      */
-    private record Session(BlockPos table, String screenId, int[] seen, Map<String, String> lastSent) {}
+    private static final class Session {
+        final VillageData village;
+        final String screenId;
+        final Map<String, String> lastSent = new HashMap<>();
+        Object2IntMap<ItemStack> stock;
+        /** What this player has out of the stores, less what they put back or put in, by item. */
+        final Object2IntMap<ItemStack> taken = new Object2IntOpenCustomHashMap<>(BY_ITEM);
+        int charged;
+
+        Session(VillageData village, String screenId) {
+            this.village = village;
+            this.screenId = screenId;
+            this.stock = stockOf(village);
+        }
+    }
+
+    private static final Hash.Strategy<ItemStack> BY_ITEM = new Hash.Strategy<>() {
+        @Override
+        public int hashCode(ItemStack stack) {
+            return ItemStack.hashItemAndComponents(stack);
+        }
+
+        @Override
+        public boolean equals(ItemStack a, ItemStack b) {
+            return a == b || a != null && b != null && ItemStack.isSameItemSameComponents(a, b);
+        }
+    };
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
 
@@ -109,13 +136,6 @@ public class BuildersTableBlockEntity extends BlockEntity {
         OpenScreenS2C screenDef = buildScreenDef(data);
 
         if (villageData != null) {
-            int[] seen = new int[VILLAGE_SLOT_COUNT];
-            for (int i = 0; i < VILLAGE_SLOT_COUNT; i++) {
-                seen[i] = villageData.getInventory().getItem(i).getCount();
-            }
-            SESSIONS.put(player.getUUID(),
-                new Session(this.worldPosition, screenDef.screenId(), seen, new HashMap<>()));
-
             // Open a full container screen backed by the village inventory
             PandoricalApi.screens().openContainer(
                 player,
@@ -123,6 +143,8 @@ public class BuildersTableBlockEntity extends BlockEntity {
                 villageData.getInventory(),
                 Set.of() // no read-only slots; players may interact with all 27 slots
             );
+            // After opening, which closes whatever was open before and ends its session.
+            SESSIONS.put(player.getUUID(), new Session(villageData, screenDef.screenId()));
         } else {
             // No village data yet: open a display-only info screen
             PandoricalApi.screens().open(player, screenDef);
@@ -177,6 +199,14 @@ public class BuildersTableBlockEntity extends BlockEntity {
 
         // Register the container so Pandorical handles item slot synchronization
         builder.container(VILLAGE_SLOT_COUNT, true);
+
+        if (costsStanding(this.level)) {
+            builder.text("cost", 8, 75,
+                java.util.Map.of(
+                    ComponentType.PROP_TEXT, costText(0),
+                    ComponentType.PROP_COLOR, costColour(0)
+                ));
+        }
 
         int xPos = CONTENT_X;
         int yPos = CONTENT_TOP;
@@ -330,26 +360,18 @@ public class BuildersTableBlockEntity extends BlockEntity {
      */
     public static void registerPandoricalHandlers() {
         PandoricalApi.screens().onSlotChange(SCREEN_TYPE, (player, slotIndex, stack) -> {
-            if (slotIndex >= VILLAGE_SLOT_COUNT) return; // only village slots
-
+            // Every slot is reported after every click, and one look at the whole of the stores is enough.
+            if (slotIndex != 0) return;
             Session session = SESSIONS.get(player.getUUID());
             if (session == null) return;
 
-            int before = session.seen()[slotIndex];
-            int now = stack.getCount();
-            session.seen()[slotIndex] = now;
-
+            account(player, session);
+            recount(session.village, session);
             refresh(player, session);
-
-            // Reputation for taking from the village's own stores, charged only on what left.
-            if (now < before && VillageQuestsIntegration.AVAILABLE && !VillageDimensions.isArena(player.level())) {
-                boolean success = VillageQuestsIntegration.modifyPlayerReputation(
-                    player, session.table(), -1, "Took items from Builder's Table");
-                if (!success) {
-                    player.sendSystemMessage(Component.literal(
-                        "The village could not be reached to record that."));
-                }
-            }
+        });
+        // Standing is kept by dimension, so a table left open through a portal would charge the wrong one.
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
+            if (SESSIONS.containsKey(player.getUUID())) player.closeContainer();
         });
 
         PandoricalApi.screens().onContainerRemoved(SCREEN_TYPE, player -> {
@@ -359,6 +381,67 @@ public class BuildersTableBlockEntity extends BlockEntity {
         });
     }
 
+    private static Object2IntMap<ItemStack> stockOf(VillageData village) {
+        Object2IntMap<ItemStack> stock = new Object2IntOpenCustomHashMap<>(BY_ITEM);
+        for (ItemStack stack : village.getInventoryStacks()) {
+            if (!stack.isEmpty()) stock.mergeInt(stack.copyWithCount(1), stack.getCount(), Integer::sum);
+        }
+        return stock;
+    }
+
+    /** The village moved its own stock, which nobody with the table open is to pay for. */
+    public static void recount(VillageData village) {
+        recount(village, null);
+    }
+
+    /** Takes the stores as they now are as everyone else's starting point, so nobody pays for a change they did not make. */
+    private static void recount(VillageData village, Session except) {
+        for (Session session : SESSIONS.values()) {
+            if (session != except && session.village == village) session.stock = stockOf(village);
+        }
+    }
+
+    /**
+     * Charges what a player has out of the stores at what it would earn as a gift, and gives it back
+     * as they put things back. Item by item, so junk put in does not pay for iron taken out.
+     */
+    private static void account(ServerPlayer player, Session session) {
+        Object2IntMap<ItemStack> now = stockOf(session.village);
+        for (var held : session.stock.object2IntEntrySet()) session.taken.mergeInt(held.getKey(), held.getIntValue(), Integer::sum);
+        for (var held : now.object2IntEntrySet()) session.taken.mergeInt(held.getKey(), -held.getIntValue(), Integer::sum);
+        session.stock = now;
+
+        long cost = 0;
+        for (var out : session.taken.object2IntEntrySet()) {
+            if (out.getIntValue() > 0) cost += GiftWorth.standingToTake(out.getKey()) * out.getIntValue();
+        }
+        int due = GiftWorth.points(cost);
+        charge(player, session.village.getVillageCenter(), due - session.charged);
+        session.charged = due;
+    }
+
+    /** Takes standing with a village from a player, or gives it back if negative. */
+    static void charge(ServerPlayer player, BlockPos village, int standing) {
+        if (standing == 0 || !costsStanding(player.level())) return;
+        if (!VillageQuestsIntegration.modifyPlayerReputation(player, village, -standing, "Took items from Builder's Table")) {
+            player.sendSystemMessage(Component.translatable("message.village-builder.reputation_error"));
+        }
+    }
+
+    private static boolean costsStanding(Level level) {
+        return VillageQuestsIntegration.AVAILABLE && !VillageDimensions.isArena(level);
+    }
+
+    /** In words, since a village's standing is never shown as a number. Fifty is the most one gift earns. */
+    private static String costText(int charged) {
+        String size = charged <= 0 ? "none" : charged < 10 ? "little" : charged < 50 ? "much" : "most";
+        return Component.translatable("gui.village-builder.taking." + size).getString();
+    }
+
+    private static String costColour(int charged) {
+        return charged <= 0 ? "#404040" : "#AA0000";
+    }
+
     /**
      * Bring the counts and the bar up to date without closing the screen.
      *
@@ -366,21 +449,25 @@ public class BuildersTableBlockEntity extends BlockEntity {
      * you tipped a stack in, watched the slot fill, and the line beside it went on claiming
      * zero until you shut the table and opened it again.
      *
-     * <p>Called once per reported slot - the callback reports all of them on every change - but
-     * only the first of those finds anything different, so a change costs one packet rather than
-     * twenty-seven. Comparing against what was last sent, rather than counting callbacks, means
-     * this does not depend on how many times or in what order it is called.
+     * <p>Only what differs from what was last sent goes out, so a click that moved nothing costs no packet.
      *
      * <p>What it cannot revise is the column count, which was chosen at open from the widths the
      * numbers had then. A count that grows a digit mid-session keeps the layout it was born with
      * until the screen is reopened.
      */
     private static void refresh(ServerPlayer player, Session session) {
-        if (!(player.level() instanceof ServerLevel level)) return;
+        VillageData villageData = session.village;
+        List<ComponentUpdate> updates = new ArrayList<>();
+        String cost = costText(session.charged);
+        if (costsStanding(player.level()) && !cost.equals(session.lastSent.put("cost", cost))) {
+            updates.add(new ComponentUpdate("cost",
+                Map.of(ComponentType.PROP_TEXT, cost, ComponentType.PROP_COLOR, costColour(session.charged))));
+        }
+        if (villageData.getCurrentPlan() != null) refreshPlan(villageData, session, updates);
+        if (!updates.isEmpty()) PandoricalApi.screens().update(player, session.screenId, updates);
+    }
 
-        VillageData villageData = Main.villages(level).getVillageDataForTable(level, session.table());
-        if (villageData == null || villageData.getCurrentPlan() == null) return;
-
+    private static void refreshPlan(VillageData villageData, Session session, List<ComponentUpdate> updates) {
         List<StructureType.MaterialRequirement> requirements = villageData.getCurrentPlan().getRequirements();
         Map<String, String> now = new HashMap<>();
         float totalCompletion = 0.0F;
@@ -396,10 +483,9 @@ public class BuildersTableBlockEntity extends BlockEntity {
         now.put("progress_pct", Math.round(fraction * 100.0F) + "%");
         now.put("progress_fill", String.valueOf(Math.round((BAR_WIDTH - 2) * fraction)));
 
-        List<ComponentUpdate> updates = new ArrayList<>();
         for (Map.Entry<String, String> entry : now.entrySet()) {
-            if (entry.getValue().equals(session.lastSent().get(entry.getKey()))) continue;
-            session.lastSent().put(entry.getKey(), entry.getValue());
+            if (entry.getValue().equals(session.lastSent.get(entry.getKey()))) continue;
+            session.lastSent.put(entry.getKey(), entry.getValue());
 
             boolean isBar = entry.getKey().equals("progress_fill");
             boolean complete = fraction >= 1.0F;
@@ -409,8 +495,6 @@ public class BuildersTableBlockEntity extends BlockEntity {
                 : Map.of(ComponentType.PROP_TEXT, entry.getValue(),
                     ComponentType.PROP_COLOR, colourFor(entry.getKey(), entry.getValue(), complete))));
         }
-
-        if (!updates.isEmpty()) PandoricalApi.screens().update(player, session.screenId(), updates);
     }
 
     private static String colourFor(String componentId, String text, boolean complete) {

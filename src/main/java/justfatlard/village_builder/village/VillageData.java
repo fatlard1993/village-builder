@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import justfatlard.village_builder.Main;
+import justfatlard.village_builder.block.BuildersTableBlockEntity;
 import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType;
@@ -214,7 +215,7 @@ public class VillageData {
    public int tryAddMaterial(Item item, int count) {
       ItemStack toAdd = new ItemStack(item, count);
       this.addToInventory(toAdd);
-      this.markDirty();
+      this.stockMoved();
       return toAdd.getCount();
    }
 
@@ -232,6 +233,15 @@ public class VillageData {
       for (int i = 0; i < this.inventory.size(); i++) {
          this.inventory.set(i, ItemStack.EMPTY);
       }
+      this.stockMoved();
+   }
+
+   public boolean hasStock() {
+      return !this.inventoryWrapper.isEmpty();
+   }
+
+   private void stockMoved() {
+      BuildersTableBlockEntity.recount(this);
       this.markDirty();
    }
 
@@ -321,7 +331,7 @@ public class VillageData {
             }
          }
       }
-      this.markDirty();
+      this.stockMoved();
       return before;
    }
 
@@ -330,7 +340,7 @@ public class VillageData {
          this.inventory.set(i, before.inventory().get(i));
       }
       this.heldWorth = before.heldWorth();
-      this.markDirty();
+      this.stockMoved();
    }
 
    private void addToInventory(ItemStack toAdd) {

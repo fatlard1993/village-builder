@@ -183,6 +183,14 @@ public class VillageBuilderAPI {
       return Component.translatable("message.village-builder.gift_worth", GiftWorth.emeralds(worth));
    }
 
+   /**
+    * The village standing a gift is good for, in points: what taking the same thing out of a
+    * Builder's Table costs, before whoever awards it caps or rounds it down.
+    */
+   public static double standingFor(ItemStack gift) {
+      return GiftWorth.standing(gift);
+   }
+
    public static boolean isBuildingMaterial(Item item) {
       return BuilderTrades.MATERIAL_POOL_SET.contains(item) || MaterialMapping.getAllMaterialItems().contains(item);
    }

@@ -39,6 +39,7 @@ public final class GiftsBecomeMaterials implements FabricClientGameTest {
 			session.onServer(server -> {
 				ServerLevel level = server.overworld();
 				worths();
+				standings();
 
 				VillageData village = Main.VILLAGE_DATA_MANAGER.getVillageData(level, table[0]);
 				village.clearMaterials();
@@ -105,6 +106,34 @@ public final class GiftsBecomeMaterials implements FabricClientGameTest {
 		ItemStack worn = new ItemStack(Items.DIAMOND_SWORD);
 		worn.setDamageValue(worn.getMaxDamage() - 1);
 		check(GiftWorth.of(worn) < GiftWorth.of(new ItemStack(Items.DIAMOND_SWORD)) / 100, "a sword on its last swing is priced as new");
+	}
+
+	/** What each earns when given is what it costs to take, so nothing may be worth more for being worked. */
+	private static void standings() {
+		stands(Items.COBBLESTONE, 2);
+		stands(Items.STONE, 2);
+		stands(Items.OAK_LOG, 2);
+		stands(Items.OAK_PLANKS, 0.5);
+		stands(Items.GLASS, 1);
+		stands(Items.GLASS_PANE, 0.375);
+		stands(Items.WHEAT, 1);
+		stands(Items.LEATHER, 1);
+		stands(Items.IRON_INGOT, 5);
+		stands(Items.RAW_IRON, 5);
+		stands(Items.IRON_BLOCK, 45);
+		stands(Items.GOLD_INGOT, 5);
+		stands(Items.DIAMOND, 10);
+		stands(Items.EMERALD, 10);
+		stands(Items.IRON_PICKAXE, 15.5);
+		ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+		worn.setDamageValue(worn.getMaxDamage() - 1);
+		check(GiftWorth.standing(worn) < 1, "a pickaxe on its last swing earns as much as a new one");
+		check(GiftWorth.points(GiftWorth.standingToTake(worn)) == 16, "a worn pickaxe costs less to take than it earns once mended");
+	}
+
+	private static void stands(Item item, double standing) {
+		double is = GiftWorth.standing(new ItemStack(item));
+		check(Math.abs(is - standing) < 1e-6, item + " earns " + is + " standing, not " + standing);
 	}
 
 	private static void expect(Item item, long worth) {

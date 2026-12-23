@@ -182,6 +182,7 @@ Public methods:
 - `villages(ServerLevel)` / `villageAt(ServerLevel, BlockPos)`: every village's id and where its table stands, loaded or not; the id of the one at a place. The id stays the same when the table moves
 - `donate(ServerLevel, UUID, List<ItemStack>)`: the same gift, to a village by id, loaded or not; false if it is gone
 - `describeGift(ServerLevel, UUID, ItemStack)`: what a gift would become, to show before it is given
+- `standingFor(ItemStack)`: the standing a gift is good for, which is also what taking it out of the table costs
 - `isBuildingMaterial(Item)`: check if item is in the material pool
 - `isNeededForConstruction(ServerLevel, BlockPos, Item)`: check if item is needed for current plan
 - `getConstructionStatus(ServerLevel, BlockPos)`: get current construction status text (null if no plan)
@@ -193,6 +194,15 @@ Public methods:
 **What becomes of a gift** (`VillageDataManager.receiveGift`, `village/GiftWorth.java`): an item some building the village could be given asks for goes in the 27 slots. Everything else, and what does not fit, is kept as worth on `VillageData`, and `getSupply` counts it toward whatever the plan is short of; it is spent when the building is paid for. It never turns into items, because players can take items out of the table and a gift would then be a way to trade junk for iron.
 
 `GiftWorth` prices in emeralds, 2,160,000 parts to one. Materials the Builder buys are worth what `BuilderTrades.baseRate` pays; other raw items what vanilla villagers pay, with a few nobody buys (ender pearls, obsidian, bells, netherite scrap) priced by hand; crafted items the cheapest way to make them, so crafting never raises a gift's worth; anything else by rarity (common 1/32 of an emerald, uncommon 1, rare 4, epic 16). Wear takes a share off and each enchantment level adds half an emerald. Prices are settled when the overworld loads and again on `/reload`.
+
+**Standing** (`GiftWorth.standing`, `BuildersTableBlockEntity.account`): an item has one standing value, earned when it is given and charged when it is taken, so taking and giving back never comes out ahead, between any number of players or villages. Three things hold that up:
+- Nothing made is worth more than what went into it, smelting included. Otherwise a log taken for 2 came back as four planks at 2 each.
+- Taking is charged in full and rounded up; gifts are rounded down, and village-mail caps each at 50. A worn tool costs what it would new.
+- Stores leave the village only through the table's screen or by a player breaking its last table, and both are charged. Stock with no room in the stores becomes held worth instead of falling on the ground.
+
+Raw things earn 1, logs and cobblestone 2, iron and gold ingots 5, diamonds and emeralds 10, plus 5 for each enchantment level. The screen charges as things leave the slots and gives it back as they return, item by item. What the village or another player moves meanwhile is not charged to whoever has the table open (`recount`). There is no floor: standing goes below zero, as it does for any other offence. The screen says the cost in words, because village-quests never shows standing as a number.
+
+Not covered: selling stock back to the Builder for emeralds and giving those, and handing it in for a quest.
 
 ### 6. Village Data Persistence
 **Location**: `village/VillageDataState.java` + `village/VillageDataManager.java`
@@ -215,7 +225,7 @@ Public methods:
 | 4 | added `LimitGroupCounts` (per-village limit group tallies) |
 | 5 | added `id` (made up on load for an older village) and `heldWorth` (gifts not kept as items) |
 
-**Table destruction**: When the Builder's Table block is broken, village inventory items are dropped as entities; the held worth of gifts goes with the village. The village data is cleaned up on the next orphan check cycle.
+**Table destruction**: When a player breaks a village's last Builder's Table, its inventory drops as items and they pay for it as if they had taken it by hand; the held worth of gifts goes with the village at the next orphan check. A table lost any other way (an explosion, a command) drops nothing: the village keeps its stores, and its entry, until a table stands within 16 blocks again.
 
 ## Building & Testing
 
@@ -340,7 +350,7 @@ All commands require operator (permission level 2 / GAMEMASTERS):
   - **SurveyBuildSiteQuest** (VILLAGE_DEVELOPMENT, +10 rep): builder asks player to visit a candidate build location; on completion, player receives a Builder's Flag to stake the site.
   - **RushSuppliesQuest** (TIME_SENSITIVE, +20 rep): urgent material delivery when village is ≥60% complete; 5-minute deadline, higher reward. Offered at reputation ≥25 when nearly ready to build.
   - Quest selection is weighted by material shortage (most-needed item prioritized). Survey quests surface when all materials are gathered (reputation ≥25). Village-quests must be installed for any of this to activate; `village-builder` compileOnly-depends on its JAR (`../village-quests/build/libs/village-quests-<mod_version>.jar`, the version read from `../village-quests/gradle.properties`), and the build fails if that JAR has not been built.
-  - Village names from village-quests appear in build announcements. Taking items out of the Builder's Table costs 1 reputation per change. Chests placed by procedural structures are claimed as village property (`VillageQuestsChests`). Loads conditionally when `village-quests-justfatlard` is present.
+  - Village names from village-quests appear in build announcements. Taking items out of the Builder's Table costs what they would earn as a gift (see [Standing](#5-api-for-integration)). Chests placed by procedural structures are claimed as village property (`VillageQuestsChests`). Loads conditionally when `village-quests-justfatlard` is present.
 - **village-mail**: Full integration via `VillageMailIntegration` + `BuilderMailRegistration`. village-mail registers its own post office and public mailbox templates through `registerTemplatePersistent`. Sends mail notifications to mailbox owners within 96 blocks when construction completes (first build, then every 3rd), milestone reflections at 5/10/15/20 builds, and personal notes to plan patrons (25% chance); village-wide letters go out at most once per 24000 ticks per village, and with village-quests installed an online recipient needs reputation 25+. Plan assignments intentionally do NOT trigger mail; the village doesn't chase you down with a shopping list. Uses reflection into `MailApi`: no hard dependency. Donations posted at a public mailbox arrive through `VillageBuilderAPI.donate`, for villages near or far.
 
 ## Installation

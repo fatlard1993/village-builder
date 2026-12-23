@@ -22,6 +22,8 @@ import justfatlard.village_builder.village.VillageDataManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -138,6 +140,12 @@ public class Main implements ModInitializer {
 
       // Register Pandorical screen handlers for the Builder's Table
       BuildersTableBlockEntity.registerPandoricalHandlers();
+
+      PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+         if (state.is(BUILDERS_TABLE_BLOCK) && world instanceof ServerLevel level && player instanceof ServerPlayer breaker) {
+            BuildersTableBlock.brokenBy(breaker, level, pos);
+         }
+      });
 
       ServerLevelEvents.LOAD.register((server, world) -> {
          if (world.dimension() == Level.OVERWORLD) {

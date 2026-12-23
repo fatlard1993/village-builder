@@ -223,7 +223,7 @@ What `isBuildingMaterial` accepts is drawn from two sources: `BuilderTrades.MATE
 
 **Note:** `processDonatedMaterials` sends a notification message to players within 64 blocks when materials are accepted. If your mod also sends notifications, consider suppressing your own to avoid double messages.
 
-**Note:** The village inventory has 27 slots. During trade interactions, overflow materials are dropped as item entities near the table. Through `processDonatedMaterials` and `donate`, what does not fit is kept as its worth in materials instead, along with anything the village cannot build with, and goes toward whatever its buildings are short of.
+**Note:** The village inventory has 27 slots. What does not fit, whether sold, handed in for a quest or given through `processDonatedMaterials` or `donate`, is kept as its worth in materials, along with any gift the village cannot build with, and goes toward whatever its buildings are short of.
 
 **Note:** All API methods access shared mutable state and should only be called from the server thread.
 

@@ -21,7 +21,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
@@ -65,7 +64,7 @@ public class VillageDataManager {
          if (world.hasChunkAt(center) && world.getBlockState(center).getBlock() != Main.BUILDERS_TABLE_BLOCK) {
             BlockPos nearby = BuildersTableFinder.findNearestBuildersTable(world, center, FUZZY_MATCH_RADIUS);
             if (nearby != null) toMigrate.put(center, nearby);
-            else toRemove.add(center);
+            else if (!this.villages.get(center).hasStock()) toRemove.add(center);
          }
       }
 
@@ -208,6 +207,11 @@ public class VillageDataManager {
       return this.villages.get(tablePos);
    }
 
+   /** The village whose own table stands, or just stood, at exactly this place. */
+   public VillageData getVillageCenteredAt(BlockPos tablePos) {
+      return this.villages.get(tablePos);
+   }
+
    public boolean hasOtherTablesInVillage(ServerLevel world, BlockPos brokenTablePos) {
       BlockPos nearby = BuildersTableFinder.findNearestBuildersTable(world, brokenTablePos, FUZZY_MATCH_RADIUS);
       return nearby != null && !nearby.equals(brokenTablePos)
@@ -268,14 +272,10 @@ public class VillageDataManager {
       }
 
       if (overflow > 0) {
-         ItemStack overflowStack = new ItemStack(item, overflow);
-         world.addFreshEntity(new ItemEntity(
-            world, tablePos.getX() + 0.5, tablePos.getY() + 1.0, tablePos.getZ() + 0.5, overflowStack));
-         world.players().forEach(player -> {
-            if (player.blockPosition().closerThan(tablePos, 64.0)) {
-               player.sendSystemMessage(Component.translatable("message.village-builder.inventory_full"));
-            }
-         });
+         // Not dropped: whoever was paid or thanked for it could pick it up and hand it in again.
+         villageData.holdWorth(overflow * GiftWorth.of(item));
+         this.notifyVillage(world, tablePos, Component.translatable("message.village-builder.overflow_held",
+            overflow, Component.translatable(item.getDescriptionId())));
       }
 
       LOGGER.debug("Added {} materials to village at {} ({} overflow)", accepted, villageData.getVillageCenter(), overflow);
@@ -441,7 +441,7 @@ public class VillageDataManager {
          BlockPos replacement = BuildersTableFinder.findNearestBuildersTable(world, center, FUZZY_MATCH_RADIUS);
          if (replacement != null && !this.villages.containsKey(replacement) && !toMigrate.containsValue(replacement)) {
             toMigrate.put(center, replacement);
-         } else {
+         } else if (!entry.getValue().hasStock()) {
             toRemove.add(center);
          }
       }

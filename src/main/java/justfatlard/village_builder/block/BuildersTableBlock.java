@@ -2,6 +2,7 @@ package justfatlard.village_builder.block;
 
 import justfatlard.village_builder.Main;
 import justfatlard.village_builder.util.VillageDimensions;
+import justfatlard.village_builder.village.GiftWorth;
 import justfatlard.village_builder.village.VillageData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -29,20 +30,23 @@ public class BuildersTableBlock extends Block implements EntityBlock {
       return new BuildersTableBlockEntity(pos, state);
    }
 
-   @Override
-   protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel world, BlockPos pos, boolean moved) {
-      if (!moved) {
-         VillageData villageData = Main.villages(world).getExistingVillageData(world, pos);
-         if (villageData != null && !Main.villages(world).hasOtherTablesInVillage(world, pos)) {
-            for (ItemStack stack : villageData.getInventoryStacks()) {
-               if (!stack.isEmpty()) {
-                  world.addFreshEntity(new ItemEntity(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy()));
-               }
-            }
-            villageData.clearMaterials();
-         }
+   /**
+    * Whoever breaks a village's only table has taken its stores, and pays for them as if by hand.
+    * One lost any other way spills nothing, or blowing it up would take them for free: the village
+    * keeps them for its next table.
+    */
+   public static void brokenBy(ServerPlayer player, ServerLevel world, BlockPos pos) {
+      VillageData village = Main.villages(world).getVillageCenteredAt(pos);
+      if (village == null || !village.hasStock() || Main.villages(world).hasOtherTablesInVillage(world, pos)) return;
+      long cost = 0;
+      for (ItemStack stack : village.getInventoryStacks()) {
+         if (stack.isEmpty()) continue;
+         cost += GiftWorth.standingToTake(stack);
+         world.addFreshEntity(new ItemEntity(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy()));
       }
-      super.affectNeighborsAfterRemoval(state, world, pos, moved);
+      village.clearMaterials();
+      Main.villages(world).markPersistentDirty();
+      BuildersTableBlockEntity.charge(player, pos, GiftWorth.points(cost));
    }
 
    @Override

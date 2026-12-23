@@ -12,6 +12,8 @@
 ### The Builder's Table
 - Custom workstation block that is the village construction hub
 - Opens a shared village inventory where players can deposit building materials
+- With [Village Quests](https://github.com/fatlard1993/village-quests), taking something out costs as much standing as giving it earns. The table says so, and says roughly how much once you pick something up; put it back before you close the table and it costs nothing
+- Breaking a village's only table drops its stores, and costs the same as taking them. If something else destroys the table, the village keeps its stores for the next one within 16 blocks
 - Shows the current construction plan, progress percentage, and material requirements
 - Crafted from a Crafting Table + Smithing Table + Stonecutter + Furnace (2x2)
 - Spawns naturally in new villages and may appear in existing ones near bells
@@ -21,7 +23,7 @@
 - A village keeps whatever it is given. What its buildings are made of goes in the table's slots
 - Anything else, and whatever there is no room for, is kept as its worth in materials and counts toward what the plan is short of. The table says how much is held
 - A gift is worth what a villager would pay for it: a diamond is an emerald, and an emerald is 16 cobblestone, 8 logs, 4 iron or 2 gold. Something crafted is worth what went into it, less for wear and more for enchantments
-- Held worth never turns into items to take out, and it is lost with the village if its last Builder's Table is broken
+- Held worth never turns into items to take out, and it is lost if you break the village's last Builder's Table
 
 ### Construction
 - Plans auto-assigned on village discovery and after each completed build
