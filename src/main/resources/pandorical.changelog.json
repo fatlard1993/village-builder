@@ -5,6 +5,11 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.20": [
+      "A village keeps its stores and its count of buildings when its table moves far to stand by a new one.",
+      "A village keeps whatever it is given: what it can't build with, or has no room for, becomes its worth in what the building is short of.",
+      "Taking things out of the Builder's Table costs the standing that giving them earns, and gives it back if you put them back before closing it."
+    ],
     "1.0.18": [
       "The unused builders_table_icon.png at the root is gone; nothing read it."
     ],
