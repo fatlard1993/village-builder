@@ -23,13 +23,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Mirror;
-import net.minecraft.world.level.block.MushroomBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -64,12 +61,6 @@ public class BuildingManager {
          }
       }
       return true;
-   }
-
-   private int getGroundY(ServerLevel world, BlockPos origin, int width, int depth) {
-      int centerX = origin.getX() + width / 2;
-      int centerZ = origin.getZ() + depth / 2;
-      return world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ);
    }
 
    public boolean buildStructure(ServerLevel world, BlockPos pos, StructureType type, BlockPos villageCenter) {
@@ -124,7 +115,7 @@ public class BuildingManager {
       }
 
       BlockPos groundPos = new BlockPos(pos.getX(), standing.groundY(), pos.getZ());
-      if (!this.prepareTerrainForBuilding(world, groundPos, plot.width(), plot.depth())) {
+      if (!Groundwork.level(world, groundPos, plot.width(), plot.depth())) {
          LOGGER.warn("Terrain prep failed for template {} at {}, aborting placement", templateId, groundPos);
          return false;
       }
@@ -199,7 +190,7 @@ public class BuildingManager {
          Rotation rotation = facings[(first + i) % facings.length];
          BoundingBox turned = template.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), BlockPos.ZERO);
          VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), turned.getXSpan(), turned.getZSpan());
-         int groundY = this.getGroundY(world, pos, plot.width(), plot.depth());
+         int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), plot.width(), plot.depth());
          BlockPos groundPos = new BlockPos(pos.getX(), groundY, pos.getZ());
          TemplateFront front = TemplateFront.of(template, rotation);
          List<VillageGround.Doorstep> doorsteps = front.doorsteps().isEmpty()
@@ -246,7 +237,7 @@ public class BuildingManager {
     *
     * <p>The provider is handed a facing and rotates its own plan; block states are written
     * verbatim. The plan's positions are origin-relative per the {@link BuildPlan} contract.
-    * Ground is estimated from the declared clearance before the provider runs - the same
+    * Ground height is taken over the declared clearance before the provider runs - the same
     * declared-vs-actual size tolerance the template path already lives with.
     */
    public boolean placeBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
@@ -262,7 +253,7 @@ public class BuildingManager {
    public boolean placeBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
                                  String biomeKey, int clearanceSize, BlockPos villageCenter, boolean sited) {
       BlockPos groundPos = sited ? pos
-         : new BlockPos(pos.getX(), this.getGroundY(world, pos, clearanceSize, clearanceSize), pos.getZ());
+         : new BlockPos(pos.getX(), Groundwork.levelOf(world, pos.getX(), pos.getZ(), clearanceSize, clearanceSize), pos.getZ());
       VillageGround ground = new VillageGround(world, groundPos, villageCenter);
       VillageGround.Plot clearance = new VillageGround.Plot(groundPos.getX(), groundPos.getZ(), clearanceSize, clearanceSize);
       Approach front = bestApproach(ground, clearance, clearance.sides(groundPos.getY()));
@@ -284,7 +275,7 @@ public class BuildingManager {
             LOGGER.warn("Build area at {} not fully loaded for procedural plan, aborting", groundPos);
             return false;
          }
-         if (!sited && !this.prepareTerrainForBuilding(world, groundPos, size.getX(), size.getZ())) {
+         if (!sited && !Groundwork.level(world, groundPos, size.getX(), size.getZ())) {
             LOGGER.warn("Terrain prep failed for procedural plan at {}, aborting placement", groundPos);
             return false;
          }
@@ -335,7 +326,7 @@ public class BuildingManager {
    }
 
    private boolean buildFlatStructure(ServerLevel world, BlockPos pos, Blueprint bp, BlockPos villageCenter) {
-      int groundY = this.getGroundY(world, pos, bp.width, bp.depth);
+      int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), bp.width, bp.depth);
       pos = new BlockPos(pos.getX(), groundY, pos.getZ());
       if (!this.isBuildAreaLoaded(world, pos, bp.width, bp.depth)) {
          LOGGER.warn("Build area at {} not fully loaded, aborting", pos);
@@ -344,7 +335,7 @@ public class BuildingManager {
       VillageGround ground = new VillageGround(world, pos, villageCenter);
       VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), bp.width, bp.depth);
       Approach approach = bestApproach(ground, plot, plot.sides(pos.getY()));
-      if (!this.prepareTerrainForBuilding(world, pos, bp.width, bp.depth)) {
+      if (!Groundwork.level(world, pos, bp.width, bp.depth)) {
          return false;
       }
 
@@ -363,7 +354,7 @@ public class BuildingManager {
    }
 
    private boolean buildEnclosedStructure(ServerLevel world, BlockPos pos, Blueprint bp, BlockPos villageCenter) {
-      int groundY = this.getGroundY(world, pos, bp.width, bp.depth);
+      int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), bp.width, bp.depth);
       pos = new BlockPos(pos.getX(), groundY, pos.getZ());
       if (!this.isBuildAreaLoaded(world, pos, bp.width, bp.depth)) {
          LOGGER.warn("Build area at {} not fully loaded, aborting", pos);
@@ -372,7 +363,7 @@ public class BuildingManager {
       VillageGround ground = new VillageGround(world, pos, villageCenter);
       VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), bp.width, bp.depth);
       Approach approach = bestApproach(ground, plot, plot.sides(pos.getY()));
-      if (!this.prepareTerrainForBuilding(world, pos, bp.width, bp.depth)) {
+      if (!Groundwork.level(world, pos, bp.width, bp.depth)) {
          return false;
       }
 
@@ -517,63 +508,6 @@ public class BuildingManager {
             }
          }
       }
-   }
-
-   private boolean prepareTerrainForBuilding(ServerLevel world, BlockPos origin, int width, int depth) {
-      int totalY = 0;
-      int sampleCount = 0;
-
-      for (int x = 0; x < width; x++) {
-         for (int z = 0; z < depth; z++) {
-            if (!world.hasChunk((origin.getX() + x) >> 4, (origin.getZ() + z) >> 4)) {
-               LOGGER.warn("Terrain prep aborted at {}: chunk unloaded during height sampling", origin);
-               return false;
-            }
-            int surfaceY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, origin.getX() + x, origin.getZ() + z);
-            totalY += surfaceY;
-            sampleCount++;
-         }
-      }
-
-      int avgY = sampleCount > 0 ? totalY / sampleCount : origin.getY();
-
-      for (int x = -1; x <= width; x++) {
-         for (int z = -1; z <= depth; z++) {
-            if (!world.hasChunk((origin.getX() + x) >> 4, (origin.getZ() + z) >> 4)) {
-               LOGGER.warn("Terrain prep aborted at {}: chunk unloaded mid-operation at column ({}, {})",
-                  origin, origin.getX() + x, origin.getZ() + z);
-               return false;
-            }
-
-            // Fill below average Y with cobblestone
-            for (int y = avgY - 1; y >= avgY - 3; y--) {
-               BlockPos fillPos = new BlockPos(origin.getX() + x, y, origin.getZ() + z);
-               BlockState state = world.getBlockState(fillPos);
-               if (!state.isAir() && !state.canBeReplaced()) {
-                  break;
-               }
-               world.setBlock(fillPos, Blocks.COBBLESTONE.defaultBlockState(), 2);
-            }
-
-            // Clear vegetation above
-            if (x >= 0 && x < width && z >= 0 && z < depth) {
-               for (int y = 0; y < 8; y++) {
-                  BlockPos clearPos = new BlockPos(origin.getX() + x, avgY + y, origin.getZ() + z);
-                  BlockState state = world.getBlockState(clearPos);
-                  if (!state.isAir() && (state.canBeReplaced() || isVegetation(state))) {
-                     world.setBlock(clearPos, Blocks.AIR.defaultBlockState(), 2);
-                  }
-               }
-            }
-         }
-      }
-
-      return true;
-   }
-
-   private static boolean isVegetation(BlockState state) {
-      Block block = state.getBlock();
-      return block instanceof VegetationBlock || block instanceof MushroomBlock || block == Blocks.SNOW;
    }
 
    private record Blueprint(

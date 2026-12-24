@@ -17,6 +17,7 @@ village-builder/
 │   │   │   └── BuildersTableBlockEntity.java
 │   │   ├── building/
 │   │   │   ├── BuildingManager.java      # Structure placement (templates + fallbacks)
+│   │   │   ├── Groundwork.java           # What ground can be built on, and levelling a plot
 │   │   │   ├── MaterialMapping.java      # Block → base material simplification
 │   │   │   ├── StructureAnalyzer.java    # NBT template analysis + vanilla pool scanning
 │   │   │   ├── StructureEntry.java       # Runtime structure definition record
@@ -43,6 +44,7 @@ village-builder/
 │   │   │   └── VillageDimensions.java    # Which worlds villages run in (overworld, PvP Dimensions arena)
 │   │   ├── village/
 │   │   │   ├── ConstructionOrchestrator.java # Coordinates dawn construction across villages
+│   │   │   ├── SiteSearch.java           # Finds a building's plot, or says what is in the way
 │   │   │   ├── VillageData.java          # Per-village state (plan + inventory)
 │   │   │   ├── VillageDataManager.java   # Village lifecycle and construction
 │   │   │   ├── VillageDataState.java     # PersistentState wrapper
@@ -130,6 +132,7 @@ Scans village area to determine what to build next:
 - BuildingManager tries .nbt templates first, falls back to hardcoded blueprint for Builder's Workshop
 - A template's site is a square of `StructureEntry.clearanceIn(level)`: the registered clearance, raised to the template's longer side when the template loads, so a mod that passes too small a clearance still gets its whole building's ground checked, levelled and recorded. Procedural entries and hand-coded blueprints keep the clearance they were given
 - A template faces one of four ways at random, and is shifted after turning so that every facing covers exactly `[pos, pos+width) x [pos, pos+depth)` of the turned footprint, the ground that was levelled (`TemplateFootprint` and `TemplateClearance` test both)
+- `SiteSearch` looks at every plot within 48 blocks of the table, so finding none means there is none. A plot's columns may differ by 2 in height (3 for sides of 12 or more), and `Groundwork.level` cuts and fills them to the middle one before the template is placed. `VillageNeedsAnalyzer` asks the same search before it offers a plan
 - 5 biome-specific Builder's Workshop templates ship with the mod; all other structures come from vanilla discovery or mod registration
 
 #### Autonomous Gathering

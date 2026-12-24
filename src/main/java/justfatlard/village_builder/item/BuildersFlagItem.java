@@ -1,8 +1,11 @@
 package justfatlard.village_builder.item;
 
+import java.util.OptionalInt;
 import justfatlard.village_builder.Main;
+import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.util.BuildersTableFinder;
 import justfatlard.village_builder.util.VillageDimensions;
+import justfatlard.village_builder.village.SiteSearch;
 import justfatlard.village_builder.village.VillageData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -53,6 +56,19 @@ public class BuildersFlagItem extends Item {
 
       VillageData data = Main.villages(world).getVillageDataForTable(world, tablePos);
       if (data == null) return InteractionResult.FAIL;
+
+      StructurePlan plan = data.getCurrentPlan();
+      OptionalInt size = plan == null || plan.findsItsOwnSite() ? OptionalInt.empty() : plan.clearanceIn(world);
+      if (size.isPresent()) {
+         SiteSearch.Obstacle obstacle = new SiteSearch(world, tablePos, data).findAround(flagPos, size.getAsInt()).obstacle();
+         if (obstacle != null && obstacle != SiteSearch.Obstacle.NOT_LOADED) {
+            if (player != null) {
+               player.sendSystemMessage(Component.translatable("message.village-builder.flag.refused",
+                  plan.getDisplayName(), size.getAsInt(), size.getAsInt(), obstacle.describe()));
+            }
+            return InteractionResult.FAIL;
+         }
+      }
 
       data.setPreferredBuildSite(flagPos);
       Main.villages(world).markPersistentDirty();

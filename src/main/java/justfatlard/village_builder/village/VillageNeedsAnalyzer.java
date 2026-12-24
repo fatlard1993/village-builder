@@ -55,6 +55,8 @@ public class VillageNeedsAnalyzer {
    private boolean hasWell = false;
    private int ironGolemCount = 0;
    private long lastMetricsTickTime = -1L;
+   private SiteSearch sites;
+   private long sitesReadAt;
 
    public VillageNeedsAnalyzer(ServerLevel world, BlockPos villageCenter) {
       this.world = world;
@@ -165,13 +167,12 @@ public class VillageNeedsAnalyzer {
    }
 
    /**
-    * Whether this village has anywhere for the entry: always, for one that takes the ordinary
-    * search; for one with its own {@link justfatlard.village_builder.api.SiteFinder}, whether the
-    * finder can name a site. A finder that throws is taken as no site.
+    * Whether this village has anywhere for the entry: ground its size, or for one with
+    * its own {@link justfatlard.village_builder.api.SiteFinder}, a site the finder can name. A finder that throws is taken as no site.
     */
    private boolean hasSiteFor(StructureEntry entry) {
       if (entry.siteFinder() == null) {
-         return true;
+         return this.sites().hasRoomFor(entry.clearanceIn(this.world));
       }
       try {
          return entry.siteFinder().findSite(this.world, this.villageCenter, this.world.getRandom()) != null;
@@ -179,6 +180,21 @@ public class VillageNeedsAnalyzer {
          LOGGER.warn("Site finder for {} failed at {}: {}", entry.id(), this.villageCenter, e.getMessage());
          return false;
       }
+   }
+
+   /** Whether the smallest thing builders put up could still go somewhere. */
+   public boolean hasRoomToGrow() {
+      return this.sites().hasRoomFor(StructureType.BUILDERS_WORKSHOP.getFootprintSize());
+   }
+
+   private SiteSearch sites() {
+      long now = this.world.getServer().getTickCount();
+      if (this.sites == null || now - this.sitesReadAt >= CACHE_DURATION_TICKS) {
+         VillageData village = Main.villages(this.world).getExistingVillageData(this.world, this.villageCenter);
+         this.sites = new SiteSearch(this.world, this.villageCenter, village);
+         this.sitesReadAt = now;
+      }
+      return this.sites;
    }
 
    public StructurePlan getRecommendedPlan() {

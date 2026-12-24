@@ -6,6 +6,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.OptionalInt;
 import justfatlard.village_builder.BuilderTrades;
 import justfatlard.village_builder.Main;
 import justfatlard.village_builder.api.VillageBuilderAPI;
@@ -34,10 +35,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.MushroomBlock;
-import net.minecraft.world.level.block.VegetationBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
 import net.minecraft.world.phys.AABB;
@@ -57,7 +54,6 @@ class ConstructionOrchestrator {
    private static final int ADMIRE_NAV_INTERVAL = 30;
    private static final int BUILDER_CACHE_TICKS = 100;
    private static final int BUILDER_CACHE_JITTER = 40;
-   private static final int DOOR_ROOM = 2;
 
    private static final Map<Item, Integer> GATHER_RATES = Map.ofEntries(
       Map.entry(Items.COBBLESTONE, 12),
@@ -184,14 +180,8 @@ class ConstructionOrchestrator {
 
       StructureEntry registryEntry = Main.STRUCTURE_REGISTRY.get(plan.getStructureId());
       StructureType resolvedType = StructureType.fromId(plan.getStructureId().getPath());
-      int clearanceSize;
-      if (registryEntry != null) {
-         // The template's own size, not only what its registering mod said: one registered too
-         // small would be sited on, and claim, less ground than it stands on.
-         clearanceSize = registryEntry.clearanceIn(world);
-      } else if (resolvedType != null) {
-         clearanceSize = resolvedType.getFootprintSize();
-      } else {
+      OptionalInt clearance = plan.clearanceIn(world);
+      if (clearance.isEmpty()) {
          LOGGER.error("Unknown structure '{}' in plan; reassigning", plan.getStructureId());
          villageData.clearCurrentPlan();
          villageData.clearAnalyzer();
@@ -199,6 +189,7 @@ class ConstructionOrchestrator {
          manager.assignNextPlan(world, villageData);
          return;
       }
+      int clearanceSize = clearance.getAsInt();
 
       VillageData.Stores snapshot = villageData.snapshotAndConsumeMaterials();
       if (snapshot == null) {
@@ -206,43 +197,15 @@ class ConstructionOrchestrator {
          return;
       }
 
-      boolean sited = registryEntry != null && registryEntry.planProvider() != null && registryEntry.siteFinder() != null;
-      BlockPos buildPos = sited
-         ? this.findSitedSpot(world, villageData, registryEntry, clearanceSize)
-         : this.findBuildingSpot(world, villageData, plan.getStructureId(), clearanceSize);
+      boolean sited = plan.findsItsOwnSite();
+      SiteSearch.Outcome found = sited
+         ? new SiteSearch.Outcome(this.findSitedSpot(world, villageData, registryEntry, clearanceSize), null)
+         : findBuildingSpot(world, villageData, plan.getStructureId(), clearanceSize);
+      BlockPos buildPos = found.site();
       if (buildPos == null) {
          villageData.restoreStores(snapshot);
-         villageData.incrementPlacementFailures();
          this.buildCooldowns.put(center, world.getServer().getTickCount() + BUILD_COOLDOWN_TICKS);
-         LOGGER.debug("Placement failed for {} at village {} (clearance={}, built={}/{}): no valid spot found",
-            plan.getDisplayName(), center, clearanceSize,
-            villageData.getBuiltStructures().size(), VillageData.MAX_BUILT_STRUCTURES);
-
-         if (villageData.getPlacementFailures() >= VillageData.MAX_PLACEMENT_FAILURES) {
-            if (villageData.getBuiltStructures().size() >= 35) {
-               LOGGER.info("Village at {} appears full ({} structures); pausing construction",
-                  center, villageData.getBuiltStructures().size());
-               villageData.resetPlacementFailures();
-               villageData.clearCurrentPlan();
-               manager.markPersistentDirty();
-               manager.notifyVillage(world, center, Component.translatable("message.village-builder.village_full"));
-            } else {
-               LOGGER.warn("Plan {} failed placement {} times; reassigning",
-                  plan.getDisplayName(), villageData.getPlacementFailures());
-               villageData.resetPlacementFailures();
-               villageData.clearCurrentPlan();
-               villageData.clearAnalyzer();
-               manager.markPersistentDirty();
-               manager.assignNextPlan(world, villageData);
-               manager.notifyVillage(world, center,
-                  Component.translatable("message.village-builder.plan_changed_no_space"));
-            }
-         } else {
-            LOGGER.warn("No build location for {} (attempt {}/{}); materials restored, cooldown applied",
-               plan.getDisplayName(), villageData.getPlacementFailures(), VillageData.MAX_PLACEMENT_FAILURES);
-            manager.notifyVillage(world, center,
-               Component.translatable("message.village-builder.no_build_location"));
-         }
+         this.refuseSite(world, villageData, plan, clearanceSize, found.obstacle());
          return;
       }
 
@@ -396,7 +359,7 @@ class ConstructionOrchestrator {
          if (world.getBlockState(candidate).isAir()
                && world.getBlockState(candidate.below()).isSolid()
                && !VillageGround.isPath(world.getBlockState(candidate.below()))
-               && !crowdsADoor(world, candidate, 1)
+               && !SiteSearch.crowdsADoor(world, candidate, 1)
                && !villageData.overlapsExistingStructure(candidate, 2)) {
             newCenter = candidate;
             break;
@@ -440,108 +403,56 @@ class ConstructionOrchestrator {
       return site;
    }
 
+   private static SiteSearch.Outcome findBuildingSpot(ServerLevel world, VillageData villageData, Identifier structureId, int clearanceSize) {
+      SiteSearch search = new SiteSearch(world, villageData.getVillageCenter(), villageData);
+      BlockPos flag = villageData.getPreferredBuildSite();
+      if (flag != null) {
+         SiteSearch.Outcome flagged = search.findAround(flag, clearanceSize);
+         if (flagged.obstacle() == SiteSearch.Obstacle.NOT_LOADED) return flagged;
+         villageData.clearPreferredBuildSite();
+         if (flagged.site() != null) return flagged;
+         LOGGER.info("The flag at {} has no room for {} ({}); looking elsewhere", flag, structureId, flagged.obstacle());
+      }
+      return search.find(structureId, clearanceSize);
+   }
+
    /**
-    * Level, unclaimed ground off the streets: the nearest found where the building's door has a way
-    * to the street, or failing any such, where it at least opens onto ground somebody can stand on.
+    * A plan somebody chose is kept a few dawns, for them to make room for it. One the village chose
+    * for itself is swapped at once for one that fits: the whole village was looked over, so waiting
+    * would change nothing.
     */
-   private BlockPos findBuildingSpot(ServerLevel world, VillageData villageData, Identifier structureId, int clearanceSize) {
+   private void refuseSite(ServerLevel world, VillageData villageData, StructurePlan plan, int clearanceSize, SiteSearch.Obstacle obstacle) {
       BlockPos center = villageData.getVillageCenter();
-      VillageGround ground = new VillageGround(world, center, center);
-      RandomSource random = world.getRandom();
-      int verticalClearance = Math.max(4, clearanceSize / 2);
-      WorldBorder worldBorder = world.getWorldBorder();
-
-      BlockPos preferred = villageData.getPreferredBuildSite();
-      villageData.clearPreferredBuildSite();
-      if (preferred != null) {
-         int surfaceY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, preferred.getX(), preferred.getZ());
-         BlockPos testPos = new BlockPos(preferred.getX(), surfaceY, preferred.getZ());
-         if (worldBorder.isWithinBounds(testPos)
-               && worldBorder.isWithinBounds(new BlockPos(preferred.getX() + clearanceSize, 0, preferred.getZ() + clearanceSize))
-               && !villageData.overlapsExistingStructure(testPos, clearanceSize)
-               && isSpotClear(world, testPos, clearanceSize, verticalClearance)) {
-            LOGGER.debug("Using player-designated build site at {}", testPos);
-            return testPos;
-         }
-         LOGGER.debug("Designated build site at {} was invalid; falling back to random search", preferred);
+      if (obstacle == SiteSearch.Obstacle.NOT_LOADED) {
+         LOGGER.debug("Ground about the village at {} is not all loaded; {} waits", center, plan.getDisplayName());
+         return;
       }
+      villageData.incrementPlacementFailures();
+      LOGGER.warn("No site for {} at {}: needs {}x{}, mostly in the way: {} (attempt {}/{})", plan.getDisplayName(), center,
+         clearanceSize, clearanceSize, obstacle, villageData.getPlacementFailures(), VillageData.MAX_PLACEMENT_FAILURES);
 
-      BlockPos bestPos = null;
-      double bestDist = Double.MAX_VALUE;
-      BlockPos bestOffStreet = null;
-      double bestOffStreetDist = Double.MAX_VALUE;
-      for (int attempt = 0; attempt < 40; attempt++) {
-         int radius = Math.min(attempt < 15 ? 16 + attempt : 24 + attempt, 48);
-         double angle = random.nextFloat() * Math.PI * 2.0;
-         double dist = (random.nextFloat() * 0.7 + 0.3) * radius;
-         int x = center.getX() + (int) (Math.cos(angle) * dist);
-         int z = center.getZ() + (int) (Math.sin(angle) * dist);
-         if (!worldBorder.isWithinBounds(new BlockPos(x, 0, z))
-               || !worldBorder.isWithinBounds(new BlockPos(x + clearanceSize, 0, z + clearanceSize))) {
-            continue;
-         }
-         int surfaceY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-         BlockPos testPos = new BlockPos(x, surfaceY, z);
-         double distToCenter = testPos.distSqr(center);
-         if (distToCenter >= bestDist
-               || villageData.overlapsExistingStructure(testPos, clearanceSize)
-               || !isSpotClear(world, testPos, clearanceSize, verticalClearance)
-               || crossesStreet(ground, testPos, clearanceSize)
-               || crowdsADoor(world, testPos, clearanceSize)) {
-            continue;
-         }
-         switch (Main.BUILDING_MANAGER.accessAt(world, ground, testPos, structureId, clearanceSize)) {
-            case ON_THE_STREET -> {
-               bestDist = distToCenter;
-               bestPos = testPos;
-            }
-            case OPEN -> {
-               if (distToCenter < bestOffStreetDist) {
-                  bestOffStreetDist = distToCenter;
-                  bestOffStreet = testPos;
-               }
-            }
-            case BLOCKED -> { }
-         }
-         if (bestDist < 400.0) return bestPos;
+      Component refusal = obstacle == null
+         ? Component.translatable("message.village-builder.no_build_location", plan.getDisplayName())
+         : Component.translatable("message.village-builder.no_build_location_because",
+            plan.getDisplayName(), clearanceSize, clearanceSize, obstacle.describe());
+      manager.notifyVillage(world, center, refusal);
+
+      boolean chosenByPlayer = villageData.getPlanPatronName() != null;
+      if (chosenByPlayer && villageData.getPlacementFailures() < VillageData.MAX_PLACEMENT_FAILURES) {
+         manager.notifyVillage(world, center, Component.translatable("message.village-builder.make_room"));
+         return;
       }
-      return bestPos != null ? bestPos : bestOffStreet;
-   }
-
-   private static boolean crossesStreet(VillageGround ground, BlockPos pos, int size) {
-      for (int dx = 0; dx < size; dx++) {
-         for (int dz = 0; dz < size; dz++) {
-            if (ground.isStreet(pos.getX() + dx, pos.getZ() + dz)) return true;
-         }
+      villageData.resetPlacementFailures();
+      villageData.clearCurrentPlan();
+      villageData.clearAnalyzer();
+      manager.markPersistentDirty();
+      if (villageData.getOrCreateAnalyzer(world).hasRoomToGrow()) {
+         manager.notifyVillage(world, center, Component.translatable("message.village-builder.plan_changed_no_space"));
+         manager.assignNextPlan(world, villageData);
+      } else {
+         LOGGER.info("Village at {} has no room left ({} structures); pausing construction", center, villageData.getBuiltStructures().size());
+         manager.notifyVillage(world, center, Component.translatable("message.village-builder.village_full"));
       }
-      return false;
-   }
-
-   /** Whether building here would put a wall in front of a door that is already standing. */
-   private static boolean crowdsADoor(ServerLevel world, BlockPos pos, int size) {
-      for (BlockPos near : BlockPos.betweenClosed(
-            pos.offset(-DOOR_ROOM, -1, -DOOR_ROOM), pos.offset(size - 1 + DOOR_ROOM, 2, size - 1 + DOOR_ROOM))) {
-         if (world.hasChunkAt(near) && world.getBlockState(near).getBlock() instanceof DoorBlock) return true;
-      }
-      return false;
-   }
-
-   private static boolean isSpotClear(ServerLevel world, BlockPos pos, int size, int verticalClearance) {
-      for (int dx = 0; dx < size; dx++) {
-         for (int dz = 0; dz < size; dz++) {
-            if (!world.getBlockState(pos.offset(dx, -1, dz)).isSolid()) return false;
-            for (int dy = 0; dy < verticalClearance; dy++) {
-               BlockState s = world.getBlockState(pos.offset(dx, dy, dz));
-               if (!s.isAir() && !s.canBeReplaced() && !isVegetationOrSnow(s)) return false;
-            }
-         }
-      }
-      return true;
-   }
-
-   private static boolean isVegetationOrSnow(BlockState state) {
-      Block block = state.getBlock();
-      return block instanceof VegetationBlock || block instanceof MushroomBlock || block == Blocks.SNOW;
    }
 
    private void celebrateNewBuilding(ServerLevel world, BlockPos buildingPos) {
