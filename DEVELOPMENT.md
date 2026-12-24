@@ -173,9 +173,9 @@ Plans are set via three paths:
 
 ### Path Connection
 
-After placing a structure, `BuildingManager.connectToNearestPath()` searches for the nearest `DIRT_PATH` block within 32 blocks and lays a dirt path from the building edge to it. If no existing path is found, it connects the building to the village center (Builder's Table position) to seed the path network for new villages.
+`VillageGround` finds the streets round a village and the cheapest walk from a new building's door to one, or to the Builder's Table where there is no street. The path is laid in the street's own block, over soil and sand only.
 
-Paths are only placed on dirt, grass, or coarse dirt; villages on sand, stone, or other terrain won't generate paths automatically.
+`VillageGround.pathIn` is what stands in for dirt path: Snow Path's block in a village whose table is in a snowy biome, where that mod is loaded. Both the paths laid and any dirt path in a building's template go by it. `SnowyVillagesUseSnowPath` needs Snow Path's jar: `-Ptest.level=full -Ptest.addMods=<folder of jars>`.
 
 ### 5. API for Integration
 **Location**: `api/VillageBuilderAPI.java`

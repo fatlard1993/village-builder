@@ -9,6 +9,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import justfatlard.village_builder.village.VillageDataManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -81,6 +82,7 @@ public final class VillageGround {
    private enum Footing { NONE, UNPAVABLE, PAVABLE, STREET_BLOCK }
 
    private final ServerLevel world;
+   private final Block path;
    private final int originX;
    private final int originZ;
    private final int[] feetY = new int[SIDE * SIDE];
@@ -91,11 +93,18 @@ public final class VillageGround {
 
    public VillageGround(ServerLevel world, BlockPos around, BlockPos villageCenter) {
       this.world = world;
+      this.path = pathIn(world, villageCenter);
       this.originX = around.getX() - RADIUS;
       this.originZ = around.getZ() - RADIUS;
       this.survey();
       this.goal = this.findStreets() ? this.street : this.aroundCenter(villageCenter);
       this.floodFromGoal();
+   }
+
+   /** What a village lays where the game would lay dirt path: Snow Path's own in a snowy one, where that mod is installed. */
+   static Block pathIn(ServerLevel world, BlockPos villageCenter) {
+      if (!VillageDataManager.getVillageBiome(world, villageCenter).equals("snowy")) return Blocks.DIRT_PATH;
+      return BuiltInRegistries.BLOCK.getOptional(SNOW_PATH).orElse(Blocks.DIRT_PATH);
    }
 
    /** Whether a block is one that streets and the ways to them are laid in. */
@@ -293,6 +302,7 @@ public final class VillageGround {
       if (!STREET_BLOCKS.contains(surface)) {
          surface = surface == Blocks.SAND ? Blocks.SMOOTH_SANDSTONE : Blocks.DIRT_PATH;
       }
+      if (surface == Blocks.DIRT_PATH) surface = this.path;
       return new Route(columns, cost, surface);
    }
 

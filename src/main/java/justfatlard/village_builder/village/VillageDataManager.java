@@ -415,7 +415,7 @@ public class VillageDataManager {
 
    // --- Biome ---
 
-   static String getVillageBiome(ServerLevel world, BlockPos center) {
+   public static String getVillageBiome(ServerLevel world, BlockPos center) {
       Holder<Biome> biomeEntry = world.getBiome(center);
       Optional<ResourceKey<Biome>> biomeKey = biomeEntry.unwrapKey();
       if (biomeKey.isEmpty()) return "plains";

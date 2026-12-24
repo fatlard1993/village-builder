@@ -28,7 +28,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTest;
+import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.ProcessorRule;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
@@ -134,6 +138,11 @@ public class BuildingManager {
                .setRotation(rotation)
                .setIgnoreEntities(false)
                .addProcessor(JigsawReplacementProcessor.INSTANCE);
+            Block path = VillageGround.pathIn(world, villageCenter);
+            if (path != Blocks.DIRT_PATH) {
+               placementData.addProcessor(new RuleProcessor(List.of(new ProcessorRule(
+                  new BlockMatchTest(Blocks.DIRT_PATH), AlwaysTrueTest.INSTANCE, path.defaultBlockState()))));
+            }
             BoundingBox turned = template.getBoundingBox(placementData, BlockPos.ZERO);
             Map<BlockPos, BlockState> yard = new HashMap<>();
             for (BlockPos open : standing.front().openYard(template, rotation)) {
