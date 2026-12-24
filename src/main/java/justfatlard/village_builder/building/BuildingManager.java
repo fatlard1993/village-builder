@@ -1,6 +1,7 @@
 package justfatlard.village_builder.building;
 
 import java.time.MonthDay;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,8 +34,6 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
-import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.Palette;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,71 +81,158 @@ public class BuildingManager {
       return this.buildFromBlueprint(world, pos, type, villageCenter);
    }
 
+   /** Turned so that its door has the shortest way to the street, when any facing has a way at all. */
    public boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter) {
-      return this.placeTemplate(world, pos, templateId, villageCenter, ROTATIONS[world.getRandom().nextInt(ROTATIONS.length)], true);
+      return this.placeTemplate(world, pos, templateId, villageCenter, ROTATIONS, true);
    }
 
    /** A template facing one given way, never upside down: for tests, which need every facing in turn. */
    public boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter, Rotation rotation) {
-      return this.placeTemplate(world, pos, templateId, villageCenter, rotation, false);
+      return this.placeTemplate(world, pos, templateId, villageCenter, new Rotation[]{rotation}, false);
    }
 
    private boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter,
-                                 Rotation rotation, boolean prank) {
-      StructureTemplateManager templateManager = world.getStructureTemplateManager();
-      Optional<StructureTemplate> template = templateManager.get(templateId);
-      if (template.isEmpty()) {
+                                 Rotation[] facings, boolean prank) {
+      Optional<StructureTemplate> found = world.getStructureTemplateManager().get(templateId);
+      if (found.isEmpty()) {
          LOGGER.warn("Template not found: {}", templateId);
          return false;
       }
 
-      Vec3i size = template.get().getSize();
-      boolean hasEntities = !template.get().entityInfoList.isEmpty();
+      StructureTemplate template = found.get();
+      Vec3i size = template.getSize();
+      boolean hasEntities = !template.entityInfoList.isEmpty();
       boolean flipped = prank && isAprilFools() && !hasEntities && size.getY() >= 2 && world.getRandom().nextInt(4) == 0;
       if (flipped) {
-         rotation = Rotation.NONE; // the upside-down prank draws the template unturned
+         facings = new Rotation[]{Rotation.NONE}; // the upside-down prank draws the template unturned
       }
 
-      // A template turns about its corner, so a turned building would reach back from the build
-      // position, off the ground the site search checked. Where its turned box starts relative to
-      // that corner says how far to shift it so it covers [pos, pos + width) x [pos, pos + depth),
-      // the same area that is checked for loading, levelled, and pathed from.
-      StructurePlaceSettings placementData = new StructurePlaceSettings()
-         .setMirror(Mirror.NONE)
-         .setRotation(rotation)
-         .setIgnoreEntities(false)
-         .addProcessor(JigsawReplacementProcessor.INSTANCE);
-      BoundingBox turned = template.get().getBoundingBox(placementData, BlockPos.ZERO);
-      int footprintWidth = turned.getXSpan();
-      int footprintDepth = turned.getZSpan();
-
-      if (!this.isBuildAreaLoaded(world, pos, footprintWidth, footprintDepth)) {
+      // Loaded whichever way it ends up facing: the choice between facings reads the ground.
+      int longest = facings.length > 1 ? Math.max(size.getX(), size.getZ()) : 1;
+      if (!this.isBuildAreaLoaded(world, pos, longest, longest)) {
          LOGGER.warn("Build area at {} not fully loaded for template {}, aborting", pos, templateId);
          return false;
       }
 
-      int groundY = this.getGroundY(world, pos, footprintWidth, footprintDepth);
-      BlockPos groundPos = new BlockPos(pos.getX(), groundY, pos.getZ());
-      if (!this.prepareTerrainForBuilding(world, groundPos, footprintWidth, footprintDepth)) {
+      VillageGround ground = new VillageGround(world, pos, villageCenter);
+      Standing standing = this.bestStanding(world, ground, template, pos, facings);
+      Rotation rotation = standing.rotation();
+      VillageGround.Plot plot = standing.plot();
+      if (!this.isBuildAreaLoaded(world, pos, plot.width(), plot.depth())) {
+         LOGGER.warn("Build area at {} not fully loaded for template {}, aborting", pos, templateId);
+         return false;
+      }
+
+      BlockPos groundPos = new BlockPos(pos.getX(), standing.groundY(), pos.getZ());
+      if (!this.prepareTerrainForBuilding(world, groundPos, plot.width(), plot.depth())) {
          LOGGER.warn("Terrain prep failed for template {} at {}, aborting placement", templateId, groundPos);
          return false;
       }
 
       try {
          if (flipped) {
-            this.placeFlipped(world, template.get(), groundPos, size.getY());
+            this.placeFlipped(world, template, groundPos, size.getY());
             LOGGER.info("April Fools! Placed {} upside down at {}", templateId, groundPos);
          } else {
-            BlockPos corner = groundPos.offset(-turned.minX(), 0, -turned.minZ());
-            template.get().placeInWorld(world, corner, corner, placementData, world.getRandom(), 2);
+            // A template turns about its corner, so a turned building would reach back from the build
+            // position, off the ground the site search checked. Where its turned box starts relative to
+            // that corner says how far to shift it so it covers [pos, pos + width) x [pos, pos + depth),
+            // the same area that is checked for loading, levelled, and pathed from.
+            StructurePlaceSettings placementData = new StructurePlaceSettings()
+               .setMirror(Mirror.NONE)
+               .setRotation(rotation)
+               .setIgnoreEntities(false)
+               .addProcessor(JigsawReplacementProcessor.INSTANCE);
+            BoundingBox turned = template.getBoundingBox(placementData, BlockPos.ZERO);
+            Map<BlockPos, BlockState> yard = new HashMap<>();
+            for (BlockPos open : standing.front().openYard(template, rotation)) {
+               BlockPos at = groundPos.offset(open);
+               yard.put(at, world.getBlockState(at));
+            }
+            BlockPos corner = groundPos.offset(-turned.minX(), -standing.front().sunk(), -turned.minZ());
+            template.placeInWorld(world, corner, corner, placementData, world.getRandom(), 2);
+            yard.forEach((at, state) -> world.setBlock(at, state, 2));
          }
 
-         this.connectToNearestPath(world, groundPos, footprintWidth, footprintDepth, villageCenter);
+         this.connect(ground, standing.approach(), groundPos);
+         if (standing.approach().route() != null && !flipped) {
+            ground.paveYard(standing.approach().route(), standing.front().yard().stream().map(groundPos::offset).toList());
+         }
          return true;
       } catch (Exception e) {
          LOGGER.error("Template placement failed at {} for {}: {}", groundPos, templateId, e.getMessage());
          return false;
       }
+   }
+
+   /** How well somebody could come and go by a doorstep: worst first, so they compare. */
+   public enum Access { BLOCKED, OPEN, ON_THE_STREET }
+
+   /** A way out of a building, and the route from it to the street where there is one. */
+   private record Approach(VillageGround.Doorstep doorstep, Access access, VillageGround.Route route) {
+      boolean betterThan(Approach other) {
+         if (other == null || this.access != other.access) return other == null || this.access.compareTo(other.access) > 0;
+         return this.route != null && this.route.cost() < other.route.cost();
+      }
+   }
+
+   /** A template turned one way on its plot. */
+   private record Standing(Rotation rotation, TemplateFront front, VillageGround.Plot plot, int groundY, Approach approach) {
+   }
+
+   private static Approach bestApproach(VillageGround ground, VillageGround.Plot plot, List<VillageGround.Doorstep> doorsteps) {
+      Approach best = null;
+      for (VillageGround.Doorstep doorstep : doorsteps) {
+         VillageGround.Route route = ground.route(doorstep, plot);
+         Access access = route != null ? Access.ON_THE_STREET : ground.opensOnto(doorstep) ? Access.OPEN : Access.BLOCKED;
+         Approach approach = new Approach(doorstep, access, route);
+         if (approach.betterThan(best)) best = approach;
+      }
+      return best;
+   }
+
+   private Standing bestStanding(ServerLevel world, VillageGround ground, StructureTemplate template, BlockPos pos, Rotation[] facings) {
+      Standing best = null;
+      // Started from a random one, so buildings with no better or worse way to face still vary.
+      int first = world.getRandom().nextInt(facings.length);
+      for (int i = 0; i < facings.length; i++) {
+         Rotation rotation = facings[(first + i) % facings.length];
+         BoundingBox turned = template.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), BlockPos.ZERO);
+         VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), turned.getXSpan(), turned.getZSpan());
+         int groundY = this.getGroundY(world, pos, plot.width(), plot.depth());
+         BlockPos groundPos = new BlockPos(pos.getX(), groundY, pos.getZ());
+         TemplateFront front = TemplateFront.of(template, rotation);
+         List<VillageGround.Doorstep> doorsteps = front.doorsteps().isEmpty()
+            ? plot.sides(groundY)
+            : front.doorsteps().stream()
+               .map(step -> new VillageGround.Doorstep(groundPos.offset(step.at()), step.out()))
+               .toList();
+         Approach approach = bestApproach(ground, plot, doorsteps);
+         if (best == null || approach.betterThan(best.approach())) {
+            best = new Standing(rotation, front, plot, groundY, approach);
+         }
+      }
+      return best;
+   }
+
+   /**
+    * The best that can be done for a building's entrance at a spot: by its template's own door in
+    * its best facing, or by the best side of a square plot for one with no template.
+    */
+   public Access accessAt(ServerLevel world, VillageGround ground, BlockPos pos, Identifier structureId, int clearanceSize) {
+      Optional<StructureTemplate> template = world.getStructureTemplateManager().get(structureId);
+      if (template.isPresent()) return this.bestStanding(world, ground, template.get(), pos, ROTATIONS).approach().access();
+      VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), clearanceSize, clearanceSize);
+      return bestApproach(ground, plot, plot.sides(pos.getY())).access();
+   }
+
+   private void connect(VillageGround ground, Approach approach, BlockPos built) {
+      if (approach.route() == null) {
+         LOGGER.debug("No way on foot from the building at {} to a street or the village center", built);
+         return;
+      }
+      ground.pave(approach.route());
+      LOGGER.debug("Connected building at {} to the street at {}", built, approach.route().columns().getLast());
    }
 
    private boolean placeFromTemplate(ServerLevel world, BlockPos pos, StructureType type, BlockPos villageCenter) {
@@ -177,7 +263,13 @@ public class BuildingManager {
                                  String biomeKey, int clearanceSize, BlockPos villageCenter, boolean sited) {
       BlockPos groundPos = sited ? pos
          : new BlockPos(pos.getX(), this.getGroundY(world, pos, clearanceSize, clearanceSize), pos.getZ());
-      Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(world.getRandom());
+      VillageGround ground = new VillageGround(world, groundPos, villageCenter);
+      VillageGround.Plot clearance = new VillageGround.Plot(groundPos.getX(), groundPos.getZ(), clearanceSize, clearanceSize);
+      Approach front = bestApproach(ground, clearance, clearance.sides(groundPos.getY()));
+      // One on a site of its own finding has its back to the water or the like, not a street to face.
+      Direction facing = sited || front.access() == Access.BLOCKED
+         ? Direction.Plane.HORIZONTAL.getRandomDirection(world.getRandom())
+         : front.doorstep().out();
 
       try {
          BuildPlan plan = provider.generate(world, groundPos, world.getRandom(), biomeKey, facing);
@@ -221,7 +313,11 @@ public class BuildingManager {
             }
          }
 
-         this.connectToNearestPath(world, groundPos, size.getX(), size.getZ(), villageCenter);
+         VillageGround.Plot plot = new VillageGround.Plot(groundPos.getX(), groundPos.getZ(), size.getX(), size.getZ());
+         List<VillageGround.Doorstep> doorsteps = plot.sides(groundPos.getY()).stream()
+            .filter(step -> sited || step.out() == facing)
+            .toList();
+         this.connect(ground, bestApproach(ground, plot, doorsteps), groundPos);
          return true;
       } catch (Exception e) {
          LOGGER.error("Procedural placement failed at {}: {}", groundPos, e.getMessage());
@@ -238,45 +334,6 @@ public class BuildingManager {
       return bp.wallHeight == 0 ? this.buildFlatStructure(world, pos, bp, villageCenter) : this.buildEnclosedStructure(world, pos, bp, villageCenter);
    }
 
-   private Direction findBestDoorFacing(ServerLevel world, BlockPos pos, Blueprint bp) {
-      int bestAir = -1;
-      Direction best = Direction.SOUTH;
-      int midX = bp.width / 2;
-      int midZ = bp.depth / 2;
-      int southAir = this.countAirInFront(world, pos.offset(midX, 0, -1), Direction.SOUTH);
-      int northAir = this.countAirInFront(world, pos.offset(midX, 0, bp.depth), Direction.NORTH);
-      int eastAir = this.countAirInFront(world, pos.offset(-1, 0, midZ), Direction.EAST);
-      int westAir = this.countAirInFront(world, pos.offset(bp.width, 0, midZ), Direction.WEST);
-      if (southAir > bestAir) {
-         bestAir = southAir;
-         best = Direction.SOUTH;
-      }
-      if (northAir > bestAir) {
-         bestAir = northAir;
-         best = Direction.NORTH;
-      }
-      if (eastAir > bestAir) {
-         bestAir = eastAir;
-         best = Direction.EAST;
-      }
-      if (westAir > bestAir) {
-         best = Direction.WEST;
-      }
-      return best;
-   }
-
-   private int countAirInFront(ServerLevel world, BlockPos start, Direction dir) {
-      int count = 0;
-      BlockPos check = start;
-      for (int i = 0; i < 3; i++) {
-         if (world.getBlockState(check).isAir()) {
-            count++;
-         }
-         check = check.relative(dir.getOpposite());
-      }
-      return count;
-   }
-
    private boolean buildFlatStructure(ServerLevel world, BlockPos pos, Blueprint bp, BlockPos villageCenter) {
       int groundY = this.getGroundY(world, pos, bp.width, bp.depth);
       pos = new BlockPos(pos.getX(), groundY, pos.getZ());
@@ -284,6 +341,9 @@ public class BuildingManager {
          LOGGER.warn("Build area at {} not fully loaded, aborting", pos);
          return false;
       }
+      VillageGround ground = new VillageGround(world, pos, villageCenter);
+      VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), bp.width, bp.depth);
+      Approach approach = bestApproach(ground, plot, plot.sides(pos.getY()));
       if (!this.prepareTerrainForBuilding(world, pos, bp.width, bp.depth)) {
          return false;
       }
@@ -298,7 +358,7 @@ public class BuildingManager {
       }
 
       this.placeInteriorBlocks(world, pos, bp, Direction.NORTH);
-      this.connectToNearestPath(world, pos, bp.width, bp.depth, villageCenter);
+      this.connect(ground, approach, pos);
       return true;
    }
 
@@ -309,11 +369,14 @@ public class BuildingManager {
          LOGGER.warn("Build area at {} not fully loaded, aborting", pos);
          return false;
       }
+      VillageGround ground = new VillageGround(world, pos, villageCenter);
+      VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), bp.width, bp.depth);
+      Approach approach = bestApproach(ground, plot, plot.sides(pos.getY()));
       if (!this.prepareTerrainForBuilding(world, pos, bp.width, bp.depth)) {
          return false;
       }
 
-      Direction doorFacing = this.findBestDoorFacing(world, pos, bp);
+      Direction doorFacing = approach.doorstep().out().getOpposite();
       int doorWallX = -1;
       int doorWallZ = -1;
       if (bp.doorX >= 0) {
@@ -379,7 +442,7 @@ public class BuildingManager {
       }
 
       this.placeInteriorBlocks(world, pos, bp, doorFacing);
-      this.connectToNearestPath(world, pos, bp.width, bp.depth, villageCenter);
+      this.connect(ground, approach, pos);
       return true;
    }
 
@@ -454,77 +517,6 @@ public class BuildingManager {
             }
          }
       }
-   }
-
-   private void connectToNearestPath(ServerLevel world, BlockPos buildOrigin, int width, int depth, BlockPos villageCenter) {
-      int centerX = buildOrigin.getX() + width / 2;
-      int centerZ = buildOrigin.getZ() + depth / 2;
-      int groundY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, centerX, centerZ) - 1;
-      BlockPos buildCenter = new BlockPos(centerX, groundY, centerZ);
-      BlockPos nearestPath = null;
-      double nearestDist = Double.MAX_VALUE;
-      int searchRadius = 32;
-
-      for (int dx = -searchRadius; dx <= searchRadius; dx += 2) {
-         for (int dz = -searchRadius; dz <= searchRadius; dz += 2) {
-            int sx = centerX + dx;
-            int sz = centerZ + dz;
-            if (sx < buildOrigin.getX()
-               || sx >= buildOrigin.getX() + width
-               || sz < buildOrigin.getZ()
-               || sz >= buildOrigin.getZ() + depth) {
-               int sy = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, sx, sz) - 1;
-               BlockPos checkPos = new BlockPos(sx, sy, sz);
-               if (world.getBlockState(checkPos).getBlock() == Blocks.DIRT_PATH) {
-                  double dist = checkPos.distSqr(buildCenter);
-                  if (dist < nearestDist) {
-                     nearestDist = dist;
-                     nearestPath = checkPos;
-                  }
-               }
-            }
-         }
-      }
-
-      if (nearestPath == null) {
-         int villageCenterY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, villageCenter.getX(), villageCenter.getZ()) - 1;
-         nearestPath = new BlockPos(villageCenter.getX(), villageCenterY, villageCenter.getZ());
-         LOGGER.debug("No existing path found near {}, connecting to village center at {}", buildOrigin, nearestPath);
-      }
-
-      int startX = Math.max(buildOrigin.getX(), Math.min(buildOrigin.getX() + width - 1, nearestPath.getX()));
-      int startZ = Math.max(buildOrigin.getZ(), Math.min(buildOrigin.getZ() + depth - 1, nearestPath.getZ()));
-      int endX = nearestPath.getX();
-      int endZ = nearestPath.getZ();
-      int ddx = Integer.signum(endX - startX);
-      int ddz = Integer.signum(endZ - startZ);
-      int cx = startX;
-      int cz = startZ;
-      int maxSteps = Math.abs(endX - startX) + Math.abs(endZ - startZ) + 2;
-
-      for (int step = 0; step < maxSteps; step++) {
-         int cy = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, cx, cz) - 1;
-         BlockPos pathPos = new BlockPos(cx, cy, cz);
-         BlockState currentState = world.getBlockState(pathPos);
-         Block currentBlock = currentState.getBlock();
-         if (currentBlock == Blocks.DIRT || currentBlock == Blocks.GRASS_BLOCK || currentBlock == Blocks.COARSE_DIRT) {
-            world.setBlock(pathPos, Blocks.DIRT_PATH.defaultBlockState(), 2);
-         }
-
-         if (cx == endX && cz == endZ) {
-            break;
-         }
-
-         if (cx == endX || (cz != endZ && step % 2 != 0)) {
-            if (cz != endZ) {
-               cz += ddz;
-            }
-         } else {
-            cx += ddx;
-         }
-      }
-
-      LOGGER.debug("Connected building at {} to path at {}", buildOrigin, nearestPath);
    }
 
    private boolean prepareTerrainForBuilding(ServerLevel world, BlockPos origin, int width, int depth) {

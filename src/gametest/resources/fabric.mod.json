@@ -3,7 +3,7 @@
 	"id": "village-builder-gametest",
 	"version": "1.0.0",
 	"name": "Village Builder game tests",
-	"description": "Loads the mod and joins a world; on a full run, checks the table and flag work in a PvP Dimensions arena and not in the nether, a village's stores move with its table, and gifts are kept whole and become what the plan is short of.",
+	"description": "Loads the mod and joins a world; on a full run, checks the table and flag work in a PvP Dimensions arena and not in the nether, a new house is sunk to its floor and pathed from its door to the street, a village's stores move with its table, and gifts are kept whole and become what the plan is short of.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
@@ -16,6 +16,7 @@
 			"justfatlard.village_builder.gametest.CreativeTabPlacing",
 			"justfatlard.village_builder.gametest.VillageTemplates",
 			"justfatlard.village_builder.gametest.TemplateFootprint",
+			"justfatlard.village_builder.gametest.DoorsReachTheStreet",
 			"justfatlard.village_builder.gametest.TemplateClearance",
 			"justfatlard.village_builder.gametest.StoresFollowTheTable",
 			"justfatlard.village_builder.gametest.FullStoresKeepGifts",

@@ -12,6 +12,7 @@ import justfatlard.village_builder.api.VillageBuilderAPI;
 import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType;
+import justfatlard.village_builder.building.VillageGround;
 import justfatlard.village_builder.integration.BuilderMailRegistration;
 import justfatlard.village_builder.integration.VillageQuestsIntegration;
 import justfatlard.village_builder.util.VillageDimensions;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.MushroomBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,6 +57,7 @@ class ConstructionOrchestrator {
    private static final int ADMIRE_NAV_INTERVAL = 30;
    private static final int BUILDER_CACHE_TICKS = 100;
    private static final int BUILDER_CACHE_JITTER = 40;
+   private static final int DOOR_ROOM = 2;
 
    private static final Map<Item, Integer> GATHER_RATES = Map.ofEntries(
       Map.entry(Items.COBBLESTONE, 12),
@@ -206,7 +209,7 @@ class ConstructionOrchestrator {
       boolean sited = registryEntry != null && registryEntry.planProvider() != null && registryEntry.siteFinder() != null;
       BlockPos buildPos = sited
          ? this.findSitedSpot(world, villageData, registryEntry, clearanceSize)
-         : this.findBuildingSpot(world, villageData, clearanceSize);
+         : this.findBuildingSpot(world, villageData, plan.getStructureId(), clearanceSize);
       if (buildPos == null) {
          villageData.restoreStores(snapshot);
          villageData.incrementPlacementFailures();
@@ -392,6 +395,8 @@ class ConstructionOrchestrator {
          BlockPos candidate = new BlockPos(x, y, z);
          if (world.getBlockState(candidate).isAir()
                && world.getBlockState(candidate.below()).isSolid()
+               && !VillageGround.isPath(world.getBlockState(candidate.below()))
+               && !crowdsADoor(world, candidate, 1)
                && !villageData.overlapsExistingStructure(candidate, 2)) {
             newCenter = candidate;
             break;
@@ -435,8 +440,13 @@ class ConstructionOrchestrator {
       return site;
    }
 
-   private BlockPos findBuildingSpot(ServerLevel world, VillageData villageData, int clearanceSize) {
+   /**
+    * Level, unclaimed ground off the streets: the nearest found where the building's door has a way
+    * to the street, or failing any such, where it at least opens onto ground somebody can stand on.
+    */
+   private BlockPos findBuildingSpot(ServerLevel world, VillageData villageData, Identifier structureId, int clearanceSize) {
       BlockPos center = villageData.getVillageCenter();
+      VillageGround ground = new VillageGround(world, center, center);
       RandomSource random = world.getRandom();
       int verticalClearance = Math.max(4, clearanceSize / 2);
       WorldBorder worldBorder = world.getWorldBorder();
@@ -458,28 +468,62 @@ class ConstructionOrchestrator {
 
       BlockPos bestPos = null;
       double bestDist = Double.MAX_VALUE;
+      BlockPos bestOffStreet = null;
+      double bestOffStreetDist = Double.MAX_VALUE;
       for (int attempt = 0; attempt < 40; attempt++) {
          int radius = Math.min(attempt < 15 ? 16 + attempt : 24 + attempt, 48);
          double angle = random.nextFloat() * Math.PI * 2.0;
          double dist = (random.nextFloat() * 0.7 + 0.3) * radius;
          int x = center.getX() + (int) (Math.cos(angle) * dist);
          int z = center.getZ() + (int) (Math.sin(angle) * dist);
-         if (worldBorder.isWithinBounds(new BlockPos(x, 0, z))
-               && worldBorder.isWithinBounds(new BlockPos(x + clearanceSize, 0, z + clearanceSize))) {
-            int surfaceY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            BlockPos testPos = new BlockPos(x, surfaceY, z);
-            if (!villageData.overlapsExistingStructure(testPos, clearanceSize)
-                  && isSpotClear(world, testPos, clearanceSize, verticalClearance)) {
-               double distToCenter = testPos.distSqr(center);
-               if (distToCenter < bestDist) {
-                  bestDist = distToCenter;
-                  bestPos = testPos;
-               }
-               if (distToCenter < 400.0) return testPos;
+         if (!worldBorder.isWithinBounds(new BlockPos(x, 0, z))
+               || !worldBorder.isWithinBounds(new BlockPos(x + clearanceSize, 0, z + clearanceSize))) {
+            continue;
+         }
+         int surfaceY = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+         BlockPos testPos = new BlockPos(x, surfaceY, z);
+         double distToCenter = testPos.distSqr(center);
+         if (distToCenter >= bestDist
+               || villageData.overlapsExistingStructure(testPos, clearanceSize)
+               || !isSpotClear(world, testPos, clearanceSize, verticalClearance)
+               || crossesStreet(ground, testPos, clearanceSize)
+               || crowdsADoor(world, testPos, clearanceSize)) {
+            continue;
+         }
+         switch (Main.BUILDING_MANAGER.accessAt(world, ground, testPos, structureId, clearanceSize)) {
+            case ON_THE_STREET -> {
+               bestDist = distToCenter;
+               bestPos = testPos;
             }
+            case OPEN -> {
+               if (distToCenter < bestOffStreetDist) {
+                  bestOffStreetDist = distToCenter;
+                  bestOffStreet = testPos;
+               }
+            }
+            case BLOCKED -> { }
+         }
+         if (bestDist < 400.0) return bestPos;
+      }
+      return bestPos != null ? bestPos : bestOffStreet;
+   }
+
+   private static boolean crossesStreet(VillageGround ground, BlockPos pos, int size) {
+      for (int dx = 0; dx < size; dx++) {
+         for (int dz = 0; dz < size; dz++) {
+            if (ground.isStreet(pos.getX() + dx, pos.getZ() + dz)) return true;
          }
       }
-      return bestPos;
+      return false;
+   }
+
+   /** Whether building here would put a wall in front of a door that is already standing. */
+   private static boolean crowdsADoor(ServerLevel world, BlockPos pos, int size) {
+      for (BlockPos near : BlockPos.betweenClosed(
+            pos.offset(-DOOR_ROOM, -1, -DOOR_ROOM), pos.offset(size - 1 + DOOR_ROOM, 2, size - 1 + DOOR_ROOM))) {
+         if (world.hasChunkAt(near) && world.getBlockState(near).getBlock() instanceof DoorBlock) return true;
+      }
+      return false;
    }
 
    private static boolean isSpotClear(ServerLevel world, BlockPos pos, int size, int verticalClearance) {

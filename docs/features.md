@@ -30,6 +30,8 @@
 - Players can buy alternative plans from Builder villagers to influence the direction
 - Materials tracked in a shared 27-slot inventory
 - Construction triggers at dawn when all materials are gathered and a Builder is present
+- A building goes up off the streets and clear of other doors, set into the ground as the game's own village houses are, facing the way that gives its door the shortest walk to a street
+- A path is laid from its door to the nearest street, in whatever that street is made of: dirt path, a desert village's smooth sandstone, or Snow Path's snow path. Where there is no street, it goes to the Builder's Table
 - Villagers gather to admire new buildings; nearby players receive chat announcements
 
 ### Seasonal surprises

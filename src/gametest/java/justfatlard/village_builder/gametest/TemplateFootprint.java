@@ -75,9 +75,10 @@ public final class TemplateFootprint implements FabricClientGameTest {
 						boolean inside = dx >= 0 && dx < width && dz >= 0 && dz < depth;
 						BlockPos tuft = site.offset(dx, 0, dz);
 						if (!inside && !overworld.getBlockState(tuft).is(Blocks.SHORT_GRASS)) trampled.add(tuft);
-						for (int dy = 0; dy < HEADROOM; dy++) {
+						// From the lowest layer a house may be sunk to: the staged ground is told from the house by its blocks.
+						for (int dy = -3; dy < HEADROOM; dy++) {
 							BlockState state = overworld.getBlockState(site.offset(dx, dy, dz));
-							if (state.isAir() || state.is(Blocks.SHORT_GRASS)) continue;
+							if (state.isAir() || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.STONE)) continue;
 							minX = Math.min(minX, dx);
 							maxX = Math.max(maxX, dx);
 							minZ = Math.min(minZ, dz);
