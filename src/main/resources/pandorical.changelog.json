@@ -5,6 +5,11 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.21": [
+      "New buildings are set into the ground, face the street, and get a path from their own door to it.",
+      "The Builder looks over the whole village for a spot, levels gentle slopes, and says what is in the way when there is none.",
+      "With Snow Path installed, builders in a snowy village lay snow path, never dirt path."
+    ],
     "1.0.20": [
       "A village keeps its stores and its count of buildings when its table moves far to stand by a new one.",
       "A village keeps whatever it is given: what it can't build with, or has no room for, becomes its worth in what the building is short of.",
