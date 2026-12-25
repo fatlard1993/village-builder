@@ -2,11 +2,9 @@ package justfatlard.village_builder.village;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import justfatlard.village_builder.Main;
@@ -29,7 +27,6 @@ import org.slf4j.LoggerFactory;
 
 public class VillageDataManager {
    private static final Logger LOGGER = LoggerFactory.getLogger("village-builder");
-   private static final int NOTIFICATION_INTERVAL = 1200;
    private static final int TICK_INTERVAL = 20;
    private static final int CLEANUP_INTERVAL = 6000;
    private static final int VILLAGE_RADIUS = 64;
@@ -40,7 +37,6 @@ public class VillageDataManager {
    private VillageDataState persistentState;
    private final ConstructionOrchestrator orchestrator = new ConstructionOrchestrator(this);
    private int tickCounter = 0;
-   private final Set<BlockPos> notifiedThisCycle = new HashSet<>();
    private boolean wasDawn = false;
 
    // --- Lifecycle ---
@@ -50,7 +46,6 @@ public class VillageDataManager {
       this.villages = this.persistentState.getVillages();
       this.persistentState.setVillages(this.villages);
       this.tickCounter = 0;
-      this.notifiedThisCycle.clear();
 
       // A village saved before villages had ids was given one just now, which has to be kept.
       if (!this.villages.isEmpty()) this.persistentState.setDirty();
@@ -112,7 +107,6 @@ public class VillageDataManager {
       this.villages.clear();
       this.orchestrator.reset();
       this.tickCounter = 0;
-      this.notifiedThisCycle.clear();
       this.wasDawn = false;
    }
 
@@ -129,7 +123,6 @@ public class VillageDataManager {
       for (BlockPos center : gone) {
          this.villages.remove(center);
          this.orchestrator.removeCenter(center);
-         this.notifiedThisCycle.remove(center);
       }
       if (!gone.isEmpty()) LOGGER.debug("Forgot {} village(s) in an unloaded arena chunk", gone.size());
    }
@@ -155,19 +148,12 @@ public class VillageDataManager {
          long timeOfDay = world.getOverworldClockTime() % 24000L;
          boolean isDawn = timeOfDay >= 23000L || timeOfDay <= 1000L;
          boolean dawnEdge = isDawn && !this.wasDawn;
-         if (dawnEdge) this.notifiedThisCycle.clear();
          this.wasDawn = isDawn;
 
          int currentTick = world.getServer().getTickCount();
          for (VillageData villageData : new ArrayList<>(this.villages.values())) {
-            BlockPos center = villageData.getVillageCenter();
             if (this.isConstructionReady(world, villageData, currentTick)) {
-               if (isDawn) {
-                  this.orchestrator.buildAtDawn(world, villageData);
-               } else if (this.tickCounter % NOTIFICATION_INTERVAL == 0 && !this.notifiedThisCycle.contains(center)) {
-                  this.notifyVillage(world, center, Component.translatable("message.village-builder.construction_ready"));
-                  this.notifiedThisCycle.add(center);
-               }
+               if (isDawn) this.orchestrator.buildAtDawn(world, villageData);
             } else if (dawnEdge) {
                this.orchestrator.gatherAtDawn(world, villageData);
             }
@@ -371,8 +357,6 @@ public class VillageDataManager {
       if (recommended != null) {
          villageData.setCurrentPlan(recommended);
          if (this.persistentState != null) this.persistentState.setDirty();
-         this.notifyVillage(world, villageData.getVillageCenter(),
-            Component.translatable("message.village-builder.next_project", recommended.getDisplayName()));
          LOGGER.debug("Auto-assigned plan based on needs: {}", recommended.getDisplayName());
       }
    }

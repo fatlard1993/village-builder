@@ -166,7 +166,6 @@ Plans are set via three paths:
 | `VILLAGE_RADIUS` | 64 blocks | Search radius for tables, villagers, player notifications |
 | `FUZZY_MATCH_RADIUS` | 16 blocks | Max distance a table can move and still keep its village data |
 | `BUILD_COOLDOWN_TICKS` | 2400 (2 min) | Prevents multiple builds in the same dawn window |
-| `NOTIFICATION_INTERVAL` | 1200 (1 min) | How often "construction ready" messages are sent (once per cycle) |
 | `CLEANUP_INTERVAL` | 6000 (5 min) | How often orphaned village entries are cleaned up |
 | `SCAN_RADIUS` | 32 blocks | VillageNeedsAnalyzer block scan radius (smaller than VILLAGE_RADIUS to limit iteration cost) |
 | `CACHE_DURATION_TICKS` | 1200 (60 sec) | VillageNeedsAnalyzer metrics cache lifetime |

@@ -17,7 +17,6 @@
   "message.village-builder.flag.no_table": "§cNo Builder's Table found nearby. Stand closer to a village.",
   "message.village-builder.materials_added": "§e+%1$s %2$s added to village! %3$s%% complete",
   "message.village-builder.plan_set": "§aVillage plan set: %s",
-  "message.village-builder.construction_ready": "§eConstruction ready! Will build at dawn...",
   "message.village-builder.flag.refused": "§cNo room for the %1$s here: it needs %2$s by %3$s blocks, and %4$s. The flag is still yours.",
   "message.village-builder.no_build_location": "§cThere is nowhere here for the %s.",
   "message.village-builder.no_build_location_because": "§cNowhere for the %1$s: it needs %2$s by %3$s blocks, and mostly %4$s.",
