@@ -5,6 +5,9 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.23": [
+      "Builders ask for supplies and site visits in plain words."
+    ],
     "1.0.22": [
       "Builders no longer announce each next project, or that they will build at dawn.",
       "Nobody is walled in by a new building: whoever stands where it goes up is stepped to the nearest clear spot.",
