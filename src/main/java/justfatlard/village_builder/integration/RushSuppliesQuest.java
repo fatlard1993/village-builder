@@ -81,9 +81,4 @@ public class RushSuppliesQuest extends VillagerQuest {
 			responses[ThreadLocalRandom.current().nextInt(responses.length)]);
       this.completed = true;
    }
-
-   @Override
-   public String getFailureAftermathText() {
-      return requesterName + ": \"Too late. Construction's stalled for today. Maybe next time.\"";
-   }
 }
