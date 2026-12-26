@@ -29,7 +29,7 @@
 - Plans auto-assigned on village discovery and after each completed build
 - Players can buy alternative plans from Builder villagers to influence the direction
 - Materials tracked in a shared 27-slot inventory
-- Construction triggers at dawn when all materials are gathered and a Builder is present
+- Construction triggers once, as dawn comes, when all materials are gathered and a Builder is present. What is finished gathering or given later in the morning waits for the next dawn; nothing goes up in the day
 - The Builder looks over all the ground within 48 blocks of the table, and prefers a level spot near the middle with room round it. Slopes of a block or two are cut and filled to fit; ice, water, trees, farmland and anything built are left alone
 - The village only plans what it has room for. If a plan you chose has nowhere to go, you are told why and it is kept for three dawns while you make room
 - Nobody is walled in: whoever is standing where a building goes up is stepped to the nearest clear spot beside or inside it

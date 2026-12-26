@@ -37,7 +37,8 @@ public class VillageDataManager {
    private VillageDataState persistentState;
    private final ConstructionOrchestrator orchestrator = new ConstructionOrchestrator(this);
    private int tickCounter = 0;
-   private boolean wasDawn = false;
+   /** Until the first look at the sky it is taken as dawn, so a server started in one lets it pass. */
+   private boolean wasDawn = true;
 
    // --- Lifecycle ---
 
@@ -107,7 +108,7 @@ public class VillageDataManager {
       this.villages.clear();
       this.orchestrator.reset();
       this.tickCounter = 0;
-      this.wasDawn = false;
+      this.wasDawn = true;
    }
 
    /**
@@ -150,12 +151,15 @@ public class VillageDataManager {
          boolean dawnEdge = isDawn && !this.wasDawn;
          this.wasDawn = isDawn;
 
-         int currentTick = world.getServer().getTickCount();
-         for (VillageData villageData : new ArrayList<>(this.villages.values())) {
-            if (this.isConstructionReady(world, villageData, currentTick)) {
-               if (isDawn) this.orchestrator.buildAtDawn(world, villageData);
-            } else if (dawnEdge) {
-               this.orchestrator.gatherAtDawn(world, villageData);
+         if (dawnEdge) {
+            // As dawn comes and not again: what is ready later in the morning waits for the next one.
+            int currentTick = world.getServer().getTickCount();
+            for (VillageData villageData : new ArrayList<>(this.villages.values())) {
+               if (this.isConstructionReady(world, villageData, currentTick)) {
+                  this.orchestrator.buildAtDawn(world, villageData);
+               } else {
+                  this.orchestrator.gatherAtDawn(world, villageData);
+               }
             }
          }
 
