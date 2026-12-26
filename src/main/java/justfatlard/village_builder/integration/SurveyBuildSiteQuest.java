@@ -24,9 +24,12 @@ public class SurveyBuildSiteQuest extends VillagerQuest {
    public String getDescription() {
       String loc = surveyTarget.toShortString();
       String[] descriptions = {
-         requesterName + ": \"I've got my eye on a spot near " + loc + " for the next building. Can you check if the ground's solid and there's room?\"",
-         requesterName + ": \"There's a clearing around " + loc + " that might work. Walk it for me, tell me if it's right.\"",
-         requesterName + ": \"I need someone to look at " + loc + " before I commit to building there. Does it seem stable?\"",
+         requesterName + ": \"I'd like to put the next building near " + loc + ". Would you walk over there and see if there's enough "
+            + "room?\"",
+         requesterName + ": \"There's some empty ground near " + loc + ". Would you go and have a look at it, and tell me if we "
+            + "could build there?\"",
+         requesterName + ": \"Before I build anything near " + loc + ", I need somebody to go and look at the ground. Would you "
+            + "do that for me?\"",
       };
       return descriptions[ThreadLocalRandom.current().nextInt(descriptions.length)];
    }
@@ -54,10 +57,10 @@ public class SurveyBuildSiteQuest extends VillagerQuest {
    public void onComplete(ServerPlayer player) {
       InventoryHelper.give(player, new ItemStack(Main.BUILDERS_FLAG_ITEM, 1));
       String[] responses = {
-         "Good ground. Good sight lines. Use the flag I gave you to stake the spot. I'll build there next.",
-         "Solid enough. Mark it with that flag if it's where you want the next build. I'll trust your eye.",
-         "Sounds promising. Plant the flag and I'll know where to break ground.",
-         "That works. If you want to claim the site, stake it. I'll see what goes up there."
+         "Thank you! If you want the next building there, put the flag I gave you on that spot, and I'll build on it.",
+         "Thank you for looking! Put the flag I gave you wherever you want the next building to go.",
+         "That sounds good! Put my flag down there, and that's where I'll build next.",
+         "Thank you! You can pick the spot yourself: put the flag down, and I'll build there next."
       };
       justfatlard.village_quests.util.VillagerVoice.queue(player, this.getVillagerUuid(), requesterName,
 			responses[ThreadLocalRandom.current().nextInt(responses.length)]);

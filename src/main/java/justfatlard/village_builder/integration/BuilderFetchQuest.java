@@ -29,10 +29,10 @@ public class BuilderFetchQuest extends VillagerQuest {
    public String getDescription() {
       String itemName = requiredItem.getName(requiredItem.getDefaultInstance()).getString().toLowerCase();
       String[] asks = {
-         "We're short on " + itemName + " for the next building. Can you gather some?",
-         "The construction is waiting on " + itemName + ". " + requiredAmount + " pieces would get us moving again.",
-         "I've planned the next structure but the " + itemName + " isn't here yet. Can you help?",
-         "If you have " + requiredAmount + " " + itemName + " to spare, the village could use them right now."
+         "We don't have enough " + itemName + " for the next building. Would you bring me some?",
+         "I can't start building until I have more " + itemName + ". Would you bring me " + requiredAmount + "?",
+         "I know what we're building next, but we've run out of " + itemName + ". Would you help me get some?",
+         "Do you have " + requiredAmount + " " + itemName + " you could give me? We need it for the next building."
       };
       return requesterName + ": \"" + asks[ThreadLocalRandom.current().nextInt(asks.length)] + "\"";
    }
@@ -40,7 +40,7 @@ public class BuilderFetchQuest extends VillagerQuest {
    @Override
    public String getObjective() {
       String itemName = requiredItem.getName(requiredItem.getDefaultInstance()).getString().toLowerCase();
-      return "Bring " + requiredAmount + " " + itemName + " for village construction";
+      return "Bring " + requiredAmount + " " + itemName + " for the next building";
    }
 
    @Override
@@ -65,11 +65,11 @@ public class BuilderFetchQuest extends VillagerQuest {
          Main.villages(world).addMaterialToVillage(world, tablePos, requiredItem, requiredAmount);
       }
       String[] responses = {
-         "Good. That's exactly what we needed.",
-         "*stacks it carefully* This goes straight into the build.",
-         "Finally. The crew's been waiting on this.",
-         "Set it by the table. I'll make sure it gets used right.",
-         "That's one less thing keeping us from breaking ground."
+         "Thank you! That's just what we needed.",
+         "Thank you! I'll use this in the next building.",
+         "Thank you! We've been waiting for this.",
+         "Thank you! I'll put it with the rest.",
+         "Thank you! Now we're closer to starting."
       };
       justfatlard.village_quests.util.VillagerVoice.queue(player, this.getVillagerUuid(), requesterName,
 			responses[ThreadLocalRandom.current().nextInt(responses.length)]);

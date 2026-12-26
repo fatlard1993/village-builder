@@ -29,9 +29,11 @@ public class RushSuppliesQuest extends VillagerQuest {
    public String getDescription() {
       String itemName = requiredItem.getName(requiredItem.getDefaultInstance()).getString().toLowerCase();
       String[] asks = {
-         "Construction stops today without " + requiredAmount + " " + itemName + ". Five minutes, before they all wander off.",
-         "We're out of " + itemName + " and the crew is standing idle. " + requiredAmount + " of it, inside five minutes.",
-         "I'm not in the habit of rushing people. But I need " + requiredAmount + " " + itemName + " in five minutes.",
+         "I need " + requiredAmount + " " + itemName + " in the next 5 minutes, or we'll have to "
+            + "stop building for today! Would you hurry?",
+         "We've run out of " + itemName + ", and nobody can work without it. Would you bring me " + requiredAmount + " in the next 5 minutes?",
+         "I'm sorry to rush you, but would you bring me " + requiredAmount + " " + itemName + " in the next 5 minutes? We can't go on "
+            + "without it.",
       };
       return requesterName + ": \"" + asks[ThreadLocalRandom.current().nextInt(asks.length)] + "\"";
    }
@@ -39,7 +41,8 @@ public class RushSuppliesQuest extends VillagerQuest {
    @Override
    public String getObjective() {
       String itemName = requiredItem.getName(requiredItem.getDefaultInstance()).getString().toLowerCase();
-      return "Bring " + requiredAmount + " " + itemName + " to " + requesterName + " within " + MINUTES + " minutes. Late still helps, but not as much";
+      return "Bring " + requiredAmount + " " + itemName + " to " + requesterName + " within " + MINUTES + " minutes. If you're late it still "
+         + "helps, but not as much";
    }
 
    @Override
@@ -80,12 +83,12 @@ public class RushSuppliesQuest extends VillagerQuest {
          Main.villages(world).addMaterialToVillage(world, tablePos, requiredItem, requiredAmount);
       }
       String[] responses = this.late ? new String[]{
-         "The crew's gone home. It'll go to use tomorrow, though. Thanks for coming back with it.",
-         "Missed them. Still, it's in the stores now, and that's something."
+         "Everybody has gone home for today, but we'll use it tomorrow. Thank you for bringing it.",
+         "It's too late for today, but we'll need it tomorrow. Thank you."
       } : new String[]{
-         "That's it. Thank you. The crew gets back to work now.",
-         "I thought I'd have to push the schedule. You saved it.",
-         "Put it down, get paid. That's the kind of work I respect."
+         "Thank you! Now we can get back to work.",
+         "You were just in time. Thank you!",
+         "That was quick! Thank you."
       };
       justfatlard.village_quests.util.VillagerVoice.queue(player, this.getVillagerUuid(), requesterName,
 			responses[ThreadLocalRandom.current().nextInt(responses.length)]);
