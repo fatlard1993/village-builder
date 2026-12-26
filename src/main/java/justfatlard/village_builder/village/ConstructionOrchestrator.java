@@ -20,6 +20,7 @@ import justfatlard.village_builder.util.VillageDimensions;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -28,6 +29,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -372,13 +374,39 @@ class ConstructionOrchestrator {
 
       // Move the physical block
       // Moved, not broken: a broken table spills the village's stores where it stood.
+      List<Villager> crew = workingAt(world, oldCenter);
       world.removeBlock(oldCenter, true);
       world.setBlock(newCenter, Main.BUILDERS_TABLE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+      keepWorkingAt(world, crew, newCenter);
 
       // Update in-memory structures immediately (POI scan will confirm on next tick)
       manager.moveVillage(oldCenter, newCenter);
 
       LOGGER.info("Workbench relocated from {} to {} near new build at {}", oldCenter, newCenter, buildPos);
+   }
+
+   /** Past the furthest the table moves, with room for whoever has wandered from it. */
+   private static final double CREW_REACH = 128.0;
+
+   private static List<Villager> workingAt(ServerLevel world, BlockPos table) {
+      GlobalPos site = GlobalPos.of(world.dimension(), table);
+      return world.getEntitiesOfClass(Villager.class, new AABB(table).inflate(CREW_REACH),
+         v -> v.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(site::equals).isPresent());
+   }
+
+   /**
+    * The table is the builder's job as well as the village's: whoever worked at it works at it still.
+    * Left to find it gone, one who has traded with nobody yet would be out of a job at once.
+    */
+   private static void keepWorkingAt(ServerLevel world, List<Villager> crew, BlockPos table) {
+      // The game writes a new job block down through the server's queue, so this goes in behind it.
+      world.getServer().execute(() -> {
+         for (Villager villager : crew) {
+            if (villager.isRemoved()) continue;
+            world.getPoiManager().take(type -> type.is(Main.BUILDERS_TABLE_POI_KEY), (type, at) -> at.equals(table), table, 1)
+               .ifPresent(at -> villager.getBrain().setMemory(MemoryModuleType.JOB_SITE, GlobalPos.of(world.dimension(), at)));
+         }
+      });
    }
 
    /**
