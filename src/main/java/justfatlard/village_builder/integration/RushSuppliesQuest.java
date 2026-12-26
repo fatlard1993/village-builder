@@ -5,19 +5,18 @@ import java.util.concurrent.ThreadLocalRandom;
 import justfatlard.village_builder.Main;
 import justfatlard.village_quests.quest.VillagerQuest;
 import justfatlard.village_quests.util.InventoryHelper;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 
 public class RushSuppliesQuest extends VillagerQuest {
-   private static final long TIME_LIMIT_TICKS = 6000L; // 5 minutes
+   private static final int MINUTES = 5;
 
    private final Item requiredItem;
    private final int requiredAmount;
    private final BlockPos tablePos;
+   private boolean late = false;
 
    public RushSuppliesQuest(String requesterName, UUID villagerUuid, Item item, int amount, BlockPos tablePos) {
       super(QuestType.TIME_SENSITIVE, requesterName, villagerUuid, 20);
@@ -30,9 +29,9 @@ public class RushSuppliesQuest extends VillagerQuest {
    public String getDescription() {
       String itemName = requiredItem.getName(requiredItem.getDefaultInstance()).getString().toLowerCase();
       String[] asks = {
-         "Construction stops today without " + requiredAmount + " " + itemName + ". I need it now, not tomorrow.",
-         "We're out of " + itemName + " and the crew is standing idle. " + requiredAmount + " pieces, quickly.",
-         "I'm not in the habit of rushing people. But I need " + requiredAmount + " " + itemName + " before the light goes.",
+         "Construction stops today without " + requiredAmount + " " + itemName + ". Five minutes, before they all wander off.",
+         "We're out of " + itemName + " and the crew is standing idle. " + requiredAmount + " of it, inside five minutes.",
+         "I'm not in the habit of rushing people. But I need " + requiredAmount + " " + itemName + " in five minutes.",
       };
       return requesterName + ": \"" + asks[ThreadLocalRandom.current().nextInt(asks.length)] + "\"";
    }
@@ -40,7 +39,7 @@ public class RushSuppliesQuest extends VillagerQuest {
    @Override
    public String getObjective() {
       String itemName = requiredItem.getName(requiredItem.getDefaultInstance()).getString().toLowerCase();
-      return "Quickly deliver " + requiredAmount + " " + itemName + ", time is running out";
+      return "Bring " + requiredAmount + " " + itemName + " to " + requesterName + " within " + MINUTES + " minutes. Late still helps, but not as much";
    }
 
    @Override
@@ -54,16 +53,24 @@ public class RushSuppliesQuest extends VillagerQuest {
    }
 
    @Override
+   public void onAccept(ServerPlayer player) {
+      this.initStartTick(player.level().getServer().getTickCount());
+   }
+
+   /** Late goods are still goods. What the rush was worth is what runs out. */
+   private boolean isLate(ServerPlayer player) {
+      return this.startTick >= 0 && player.level().getServer().getTickCount() - this.startTick > MINUTES * 60 * 20;
+   }
+
+   @Override
    public boolean checkCompletion(ServerPlayer player) {
-      if (player.level() instanceof ServerLevel world) {
-         long currentTick = world.getServer().getTickCount();
-         this.initStartTick(currentTick);
-         if (this.startTick > 0 && currentTick - this.startTick > TIME_LIMIT_TICKS) {
-            this.gracefulFailure = true;
-            return false;
-         }
-      }
+      this.late = isLate(player);
       return InventoryHelper.countItem(player.getInventory(), requiredItem) >= requiredAmount;
+   }
+
+   @Override
+   public int getReputationShift() {
+      return this.late ? super.getReputationShift() / 4 : super.getReputationShift();
    }
 
    @Override
@@ -72,7 +79,10 @@ public class RushSuppliesQuest extends VillagerQuest {
       if (player.level() instanceof ServerLevel world) {
          Main.villages(world).addMaterialToVillage(world, tablePos, requiredItem, requiredAmount);
       }
-      String[] responses = {
+      String[] responses = this.late ? new String[]{
+         "The crew's gone home. It'll go to use tomorrow, though. Thanks for coming back with it.",
+         "Missed them. Still, it's in the stores now, and that's something."
+      } : new String[]{
          "That's it. Thank you. The crew gets back to work now.",
          "I thought I'd have to push the schedule. You saved it.",
          "Put it down, get paid. That's the kind of work I respect."
