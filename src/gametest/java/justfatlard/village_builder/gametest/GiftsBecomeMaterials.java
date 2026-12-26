@@ -124,7 +124,10 @@ public final class GiftsBecomeMaterials implements FabricClientGameTest {
 		stands(Items.GOLD_INGOT, 5);
 		stands(Items.DIAMOND, 10);
 		stands(Items.EMERALD, 10);
-		stands(Items.IRON_PICKAXE, 15.5);
+		// Another mod may cut more sticks from a log, which makes each worth less.
+		double stick = GiftWorth.standing(new ItemStack(Items.STICK));
+		check(stick > 0 && stick <= 0.25, "a stick earns " + stick + " standing, more than the planks in it or nothing");
+		stands(Items.IRON_PICKAXE, 15 + 2 * stick);
 		ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
 		worn.setDamageValue(worn.getMaxDamage() - 1);
 		check(GiftWorth.standing(worn) < 1, "a pickaxe on its last swing earns as much as a new one");
