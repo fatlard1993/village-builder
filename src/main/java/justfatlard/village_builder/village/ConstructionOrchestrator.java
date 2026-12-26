@@ -1,6 +1,7 @@
 package justfatlard.village_builder.village;
 
 import java.util.ArrayList;
+import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -347,26 +348,7 @@ class ConstructionOrchestrator {
     */
    private void relocateWorkbench(ServerLevel world, VillageData villageData, BlockPos buildPos) {
       BlockPos oldCenter = villageData.getVillageCenter();
-      RandomSource random = world.getRandom();
-
-      // Find a clear surface spot 8-15 blocks from the build site
-      BlockPos newCenter = null;
-      for (int attempt = 0; attempt < 24; attempt++) {
-         double angle = random.nextFloat() * Math.PI * 2.0;
-         int dist = 8 + random.nextInt(8); // 8-15 blocks away
-         int x = buildPos.getX() + (int)(Math.cos(angle) * dist);
-         int z = buildPos.getZ() + (int)(Math.sin(angle) * dist);
-         int y = world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-         BlockPos candidate = new BlockPos(x, y, z);
-         if (world.getBlockState(candidate).isAir()
-               && world.getBlockState(candidate.below()).isSolid()
-               && !VillageGround.isPath(world.getBlockState(candidate.below()))
-               && !SiteSearch.crowdsADoor(world, candidate, 1)
-               && !villageData.overlapsExistingStructure(candidate, 2)) {
-            newCenter = candidate;
-            break;
-         }
-      }
+      BlockPos newCenter = findTableSpot(world, villageData, buildPos);
       if (newCenter == null) {
          LOGGER.debug("Could not find relocation spot near {}; workbench stays at {}", buildPos, oldCenter);
          return;
@@ -383,6 +365,35 @@ class ConstructionOrchestrator {
       manager.moveVillage(oldCenter, newCenter);
 
       LOGGER.info("Workbench relocated from {} to {} near new build at {}", oldCenter, newCenter, buildPos);
+   }
+
+   private static final int TABLE_NEAREST = 8;
+   private static final int TABLE_USUAL = 15;
+   private static final int TABLE_FURTHEST = 24;
+
+   /** Open ground near a new building that can be walked to, picked at random, or null if there is none. */
+   private static @Nullable BlockPos findTableSpot(ServerLevel world, VillageData villageData, BlockPos buildPos) {
+      // With no street, from the new building itself: the table as it stands may be somewhere nobody can walk from.
+      VillageGround ground = new VillageGround(world, buildPos, buildPos);
+      List<BlockPos> near = new ArrayList<>();
+      List<BlockPos> further = new ArrayList<>();
+      for (int dx = -TABLE_FURTHEST; dx <= TABLE_FURTHEST; dx++) {
+         for (int dz = -TABLE_FURTHEST; dz <= TABLE_FURTHEST; dz++) {
+            int distance = (int) Math.sqrt(dx * dx + dz * dz);
+            if (distance < TABLE_NEAREST || distance > TABLE_FURTHEST) continue;
+            if (!world.hasChunk((buildPos.getX() + dx) >> 4, (buildPos.getZ() + dz) >> 4)) continue;
+            BlockPos spot = world.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, buildPos.offset(dx, 0, dz));
+            if (ground.isWalkedTo(spot)
+                  && world.getBlockState(spot).isAir()
+                  && !VillageGround.isPath(world.getBlockState(spot.below()))
+                  && !SiteSearch.crowdsADoor(world, spot, 1)
+                  && !villageData.overlapsExistingStructure(spot, 2)) {
+               (distance <= TABLE_USUAL ? near : further).add(spot);
+            }
+         }
+      }
+      List<BlockPos> spots = near.isEmpty() ? further : near;
+      return spots.isEmpty() ? null : spots.get(world.getRandom().nextInt(spots.size()));
    }
 
    /** Past the furthest the table moves, with room for whoever has wandered from it. */

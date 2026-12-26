@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import justfatlard.village_builder.Main;
+import justfatlard.village_builder.building.VillageGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -234,6 +235,7 @@ public class BuildersTableFeature {
    private static final int MAX_HEIGHT_FROM_BELL = 4;
 
    private static BlockPos findSuitableLocation(ServerLevel world, BlockPos center, RandomSource random) {
+      VillageGround ground = null;
       for (int attempt = 0; attempt < 40; attempt++) {
          int x = center.getX() + random.nextIntBetweenInclusive(-20, 20);
          int z = center.getZ() + random.nextIntBetweenInclusive(-20, 20);
@@ -250,6 +252,8 @@ public class BuildersTableFeature {
 
          BlockPos groundPos = new BlockPos(x, y, z);
          if (isLocationSuitable(world, groundPos)) {
+            if (ground == null) ground = new VillageGround(world, center, center);
+            if (ground.isWalkable() && !ground.isWalkedTo(groundPos)) continue;
             AABB searchBox = new AABB(groundPos).inflate(10.0);
             List<Villager> nearbyVillagers = world.getEntitiesOfClass(Villager.class, searchBox, v -> true);
             if (!nearbyVillagers.isEmpty() || attempt > 10) {

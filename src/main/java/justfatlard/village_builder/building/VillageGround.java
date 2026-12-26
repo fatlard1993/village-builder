@@ -117,6 +117,18 @@ public final class VillageGround {
       return column >= 0 && this.street[column];
    }
 
+   /** Whether somebody can stand here having walked from the street: not a roof, a cliff top or the far side of water. */
+   public boolean isWalkedTo(BlockPos feet) {
+      int column = this.column(feet.getX(), feet.getZ());
+      return column >= 0 && this.reachesGoal[column] && this.feetY[column] == feet.getY();
+   }
+
+   /** False where there is neither a street nor ground by the centre, so nothing can be said to be walked to. */
+   public boolean isWalkable() {
+      for (boolean from : this.goal) if (from) return true;
+      return false;
+   }
+
    /** Whether somebody stepping out at the doorstep finds ground to stand on, no more than a block up or down. */
    public boolean opensOnto(Doorstep doorstep) {
       int column = this.column(doorstep.at().getX(), doorstep.at().getZ());

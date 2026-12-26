@@ -35,6 +35,7 @@
 - Nobody is walled in: whoever is standing where a building goes up is stepped to the nearest clear spot beside or inside it
 - A building goes up off the streets and clear of other doors, set into the ground as the game's own village houses are, facing the way that gives its door the shortest walk to a street
 - A path is laid from its door to the nearest street, in whatever that street is made of: dirt path, or a desert village's smooth sandstone. Where there is no street, it goes to the Builder's Table. With [Snow Path](https://github.com/fatlard1993/snow-path) installed, a snowy village's are always snow path
+- The Builder's Table then moves beside the new building, 8 to 15 blocks off, or up to 24 if there is no room nearer: always onto open ground that can be walked to from the street, never a roof or a cliff top. With no such ground it stays where it is
 - Villagers gather to admire new buildings; nearby players receive chat announcements
 
 ### Seasonal surprises
