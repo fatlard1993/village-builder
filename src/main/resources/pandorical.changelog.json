@@ -5,6 +5,11 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.22": [
+      "Builders no longer announce each next project, or that they will build at dawn.",
+      "Nobody is walled in by a new building: whoever stands where it goes up is stepped to the nearest clear spot.",
+      "A builder keeps their job when the Builder's Table moves to a new building, and goes on working at it."
+    ],
     "1.0.21": [
       "New buildings are set into the ground, face the street, and get a path from their own door to it.",
       "The Builder looks over the whole village for a spot, levels gentle slopes, and says what is in the way when there is none.",
