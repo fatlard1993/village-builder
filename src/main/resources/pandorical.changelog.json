@@ -5,6 +5,10 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.24": [
+      "The Builder's Table moves only to open ground that can be walked to from the street, never onto a roof, a cliff top or an island.",
+      "A villager with no job who is near a free Builder's Table can become the Builder, where most took some other job."
+    ],
     "1.0.23": [
       "Builders ask for supplies and site visits in plain words."
     ],
