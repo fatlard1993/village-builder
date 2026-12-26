@@ -122,7 +122,7 @@ public class Main implements ModInitializer {
       Registry.register(BuiltInRegistries.ITEM, BUILDERS_TABLE_ID, BUILDERS_TABLE_ITEM);
       Registry.register(BuiltInRegistries.ITEM, BUILDERS_FLAG_ID, BUILDERS_FLAG_ITEM);
       BUILDERS_TABLE_POI = PoiTypes.register(BUILDERS_TABLE_POI_KEY,
-         Set.copyOf(BUILDERS_TABLE_BLOCK.getStateDefinition().getPossibleStates()), 1, 48).value();
+         Set.copyOf(BUILDERS_TABLE_BLOCK.getStateDefinition().getPossibleStates()), 1, 1).value();
       BUILDER = Registry.register(
          BuiltInRegistries.VILLAGER_PROFESSION,
          BUILDER_ID,

@@ -27,7 +27,8 @@
 			"justfatlard.village_builder.gametest.Showcase",
 			"justfatlard.village_builder.gametest.NobodyWalledIn",
 			"justfatlard.village_builder.gametest.BuilderFollowsTheTable",
-			"justfatlard.village_builder.gametest.TableStaysOnTheGround"
+			"justfatlard.village_builder.gametest.TableStaysOnTheGround",
+			"justfatlard.village_builder.gametest.BuildersAreHired"
 		]
 	},
 	"depends": {
