@@ -32,6 +32,7 @@
 - Construction triggers at dawn when all materials are gathered and a Builder is present
 - The Builder looks over all the ground within 48 blocks of the table, and prefers a level spot near the middle with room round it. Slopes of a block or two are cut and filled to fit; ice, water, trees, farmland and anything built are left alone
 - The village only plans what it has room for. If a plan you chose has nowhere to go, you are told why and it is kept for three dawns while you make room
+- Nobody is walled in: whoever is standing where a building goes up is stepped to the nearest clear spot beside or inside it
 - A building goes up off the streets and clear of other doors, set into the ground as the game's own village houses are, facing the way that gives its door the shortest walk to a street
 - A path is laid from its door to the nearest street, in whatever that street is made of: dirt path, or a desert village's smooth sandstone. Where there is no street, it goes to the Builder's Table. With [Snow Path](https://github.com/fatlard1993/snow-path) installed, a snowy village's are always snow path
 - Villagers gather to admire new buildings; nearby players receive chat announcements

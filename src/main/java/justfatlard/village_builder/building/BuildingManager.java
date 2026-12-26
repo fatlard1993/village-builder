@@ -1,5 +1,8 @@
 package justfatlard.village_builder.building;
 
+import java.util.function.BooleanSupplier;
+import justfatlard.pandorical.api.PandoricalApi;
+import net.minecraft.world.phys.AABB;
 import java.time.MonthDay;
 import java.util.HashMap;
 import java.util.List;
@@ -81,12 +84,27 @@ public class BuildingManager {
       return this.placeTemplate(world, pos, templateId, villageCenter, ROTATIONS, true);
    }
 
+   /** Past the largest plan and the path laid to it. */
+   private static final int REACH = 64;
+
+   /** A building goes up all at once, over whoever is standing there: they are stepped clear of it, finished or not. */
+   private static boolean whileBuilding(ServerLevel world, BlockPos site, BooleanSupplier build) {
+      boolean[] built = new boolean[1];
+      PandoricalApi.landing().makeRoom(world, new AABB(site).inflate(REACH), () -> built[0] = build.getAsBoolean());
+      return built[0];
+   }
+
    /** A template facing one given way, never upside down: for tests, which need every facing in turn. */
    public boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter, Rotation rotation) {
       return this.placeTemplate(world, pos, templateId, villageCenter, new Rotation[]{rotation}, false);
    }
 
    private boolean placeTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter,
+                                 Rotation[] facings, boolean prank) {
+      return whileBuilding(world, pos, () -> this.raiseTemplate(world, pos, templateId, villageCenter, facings, prank));
+   }
+
+   private boolean raiseTemplate(ServerLevel world, BlockPos pos, Identifier templateId, BlockPos villageCenter,
                                  Rotation[] facings, boolean prank) {
       Optional<StructureTemplate> found = world.getStructureTemplateManager().get(templateId);
       if (found.isEmpty()) {
@@ -261,6 +279,11 @@ public class BuildingManager {
     */
    public boolean placeBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
                                  String biomeKey, int clearanceSize, BlockPos villageCenter, boolean sited) {
+      return whileBuilding(world, pos, () -> this.raiseBuildPlan(world, pos, provider, biomeKey, clearanceSize, villageCenter, sited));
+   }
+
+   private boolean raiseBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
+                                 String biomeKey, int clearanceSize, BlockPos villageCenter, boolean sited) {
       BlockPos groundPos = sited ? pos
          : new BlockPos(pos.getX(), Groundwork.levelOf(world, pos.getX(), pos.getZ(), clearanceSize, clearanceSize), pos.getZ());
       VillageGround ground = new VillageGround(world, groundPos, villageCenter);
@@ -331,7 +354,9 @@ public class BuildingManager {
          LOGGER.warn("No blueprint defined for structure type: {}", type.getId());
          return false;
       }
-      return bp.wallHeight == 0 ? this.buildFlatStructure(world, pos, bp, villageCenter) : this.buildEnclosedStructure(world, pos, bp, villageCenter);
+      return whileBuilding(world, pos, () -> bp.wallHeight == 0
+         ? this.buildFlatStructure(world, pos, bp, villageCenter)
+         : this.buildEnclosedStructure(world, pos, bp, villageCenter));
    }
 
    private boolean buildFlatStructure(ServerLevel world, BlockPos pos, Blueprint bp, BlockPos villageCenter) {
