@@ -5,6 +5,14 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.25": [
+      "Villages build once, as dawn comes, and never in the daylight after.",
+      "A town keeps one Builder's Table: it is no longer given another once its own has moved away from the bell.",
+      "A village whose Builder's Table is gone builds nothing, and no table appears out of thin air.",
+      "Materials brought to a village are told above the hotbar of whoever brought them, and no longer in everyone's chat.",
+      "Taking from the Builder's Table uses up goodwill and then you owe the village, instead of making you its enemy.",
+      "A Builder across town from its table still works for the village: what you sell them arrives, instead of \"No Builder's Table found\"."
+    ],
     "1.0.24": [
       "The Builder's Table moves only to open ground that can be walked to from the street, never onto a roof, a cliff top or an island.",
       "A villager with no job who is near a free Builder's Table can become the Builder, where most took some other job."
