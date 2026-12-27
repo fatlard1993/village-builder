@@ -49,6 +49,8 @@ dependencies {
 				" this mod compiles against its API.")
 		}
 		compileOnly files(villageQuestsJar)
+		// Standing with a village is only kept when it is there.
+		if (project.findProperty("test.level") == "full") gametestRuntimeOnly files(villageQuestsJar)
 	}
 }
 

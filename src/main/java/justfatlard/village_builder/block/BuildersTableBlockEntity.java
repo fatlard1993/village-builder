@@ -423,7 +423,7 @@ public class BuildersTableBlockEntity extends BlockEntity {
     /** Takes standing with a village from a player, or gives it back if negative. */
     static void charge(ServerPlayer player, BlockPos village, int standing) {
         if (standing == 0 || !costsStanding(player.level())) return;
-        if (!VillageQuestsIntegration.modifyPlayerReputation(player, village, -standing, "Took items from Builder's Table")) {
+        if (!VillageQuestsIntegration.chargeForSupplies(player, village, standing)) {
             player.sendSystemMessage(Component.translatable("message.village-builder.reputation_error"));
         }
     }
@@ -458,7 +458,8 @@ public class BuildersTableBlockEntity extends BlockEntity {
     private static void refresh(ServerPlayer player, Session session) {
         VillageData villageData = session.village;
         List<ComponentUpdate> updates = new ArrayList<>();
-        String cost = costText(session.charged);
+        boolean owes = session.charged > 0 && VillageQuestsIntegration.owesSupplies(player, villageData.getVillageCenter());
+        String cost = owes ? Component.translatable("gui.village-builder.taking.owed").getString() : costText(session.charged);
         if (costsStanding(player.level()) && !cost.equals(session.lastSent.put("cost", cost))) {
             updates.add(new ComponentUpdate("cost",
                 Map.of(ComponentType.PROP_TEXT, cost, ComponentType.PROP_COLOR, costColour(session.charged))));

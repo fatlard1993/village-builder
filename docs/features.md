@@ -12,7 +12,7 @@
 ### The Builder's Table
 - Custom workstation block that is the village construction hub
 - Opens a shared village inventory where players can deposit building materials
-- With [Village Quests](https://github.com/fatlard1993/village-quests), taking something out costs as much standing as giving it earns. The table says so, and says roughly how much once you pick something up; put it back before you close the table and it costs nothing
+- With [Village Quests](https://github.com/fatlard1993/village-quests), taking something out costs as much standing as giving it earns. The table says so, and says roughly how much once you pick something up; put it back before you close the table and it costs nothing. Taking uses up the goodwill you have and never makes you an enemy: past that you owe the village, and what you give pays it off before it earns anything
 - Breaking a village's only table drops its stores, and costs the same as taking them. If something else destroys the table, the village keeps its stores for the next one within 16 blocks
 - Shows the current construction plan, progress percentage, and material requirements
 - Crafted from a Crafting Table + Smithing Table + Stonecutter + Furnace (2x2)

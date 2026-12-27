@@ -11,6 +11,7 @@
   "gui.village-builder.taking.little": "Taken: costs a little standing",
   "gui.village-builder.taking.much": "Taken: costs a lot of standing",
   "gui.village-builder.taking.most": "Costs more than any gift earns",
+  "gui.village-builder.taking.owed": "Taken: you owe the village",
   "item.village-builder.builders_table": "Builder's Table",
   "item.village-builder.builders_flag": "Builder's Flag",
   "message.village-builder.flag.placed": "§aConstruction site marked at %s, %s, %s. The Builder will build there next.",

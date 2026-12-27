@@ -28,6 +28,7 @@
 			"justfatlard.village_builder.gametest.StoresFollowTheTable",
 			"justfatlard.village_builder.gametest.FullStoresKeepGifts",
 			"justfatlard.village_builder.gametest.GiftsBecomeMaterials",
+			"justfatlard.village_builder.gametest.StoresNeverMakeAnEnemy",
 			"justfatlard.village_builder.gametest.Showcase",
 			"justfatlard.village_builder.gametest.NobodyWalledIn",
 			"justfatlard.village_builder.gametest.BuilderFollowsTheTable",

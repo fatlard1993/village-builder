@@ -13,6 +13,9 @@ public class VillageQuestsIntegration {
    private static Method getVillageNameMethod;
    private static Method getPlayerReputationMethod;
    private static Method modifyPlayerReputationMethod;
+   private static Method takeSuppliesMethod;
+   private static Method giveSuppliesMethod;
+   private static Method suppliesOwedMethod;
 
    public static String getVillageName(BlockPos villageCenter) {
       if (AVAILABLE && getVillageNameMethod != null) {
@@ -60,6 +63,33 @@ public class VillageQuestsIntegration {
       }
    }
 
+   /**
+    * Charges for what a player took out of the stores, or returns it if negative. Taking uses up their
+    * goodwill and is owed after that; a Village Quests too old to keep what is owed takes it all off.
+    */
+   public static boolean chargeForSupplies(ServerPlayer player, BlockPos villageCenter, int points) {
+      if (takeSuppliesMethod == null) return modifyPlayerReputation(player, villageCenter, -points, "Took items from Builder's Table");
+      try {
+         if (points > 0) takeSuppliesMethod.invoke(null, player, villageCenter, points);
+         else giveSuppliesMethod.invoke(null, player, villageCenter, -points, 0);
+         return true;
+      } catch (ReflectiveOperationException e) {
+         LOGGER.warn("Failed to charge for supplies; village-quests API may have changed: {}", e.getMessage());
+         return false;
+      }
+   }
+
+   /** Whether a player has taken more from a village than the goodwill they had there. */
+   public static boolean owesSupplies(ServerPlayer player, BlockPos villageCenter) {
+      if (suppliesOwedMethod == null) return false;
+      try {
+         return (int) suppliesOwedMethod.invoke(null, player, villageCenter) > 0;
+      } catch (ReflectiveOperationException e) {
+         LOGGER.warn("Failed to ask what is owed for supplies; village-quests API may have changed: {}", e.getMessage());
+         return false;
+      }
+   }
+
    static {
       boolean loaded = false;
       if (FabricLoader.getInstance().isModLoaded("village-quests-justfatlard")) {
@@ -82,6 +112,15 @@ public class VillageQuestsIntegration {
                modifyPlayerReputationMethod = villageAPI.getMethod("modifyPlayerReputation", ServerPlayer.class, BlockPos.class, int.class, String.class);
             } catch (NoSuchMethodException var3) {
                LOGGER.warn("village-quests: modifyPlayerReputation not found; reputation modification unavailable");
+            }
+
+            try {
+               Method take = villageAPI.getMethod("takeSupplies", ServerPlayer.class, BlockPos.class, int.class);
+               giveSuppliesMethod = villageAPI.getMethod("giveSupplies", ServerPlayer.class, BlockPos.class, int.class, int.class);
+               suppliesOwedMethod = villageAPI.getMethod("suppliesOwed", ServerPlayer.class, BlockPos.class);
+               takeSuppliesMethod = take;
+            } catch (NoSuchMethodException old) {
+               LOGGER.warn("village-quests: supplies cannot be owed; update it, or taking a lot from a Builder's Table makes an enemy");
             }
 
             loaded = true;
