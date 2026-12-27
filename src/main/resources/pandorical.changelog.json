@@ -5,6 +5,9 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.26": [
+      "A village thinks better of whoever bought the plan for a building, once the building is up."
+    ],
     "1.0.25": [
       "Villages build once, as dawn comes, and never in the daylight after.",
       "A town keeps one Builder's Table: it is no longer given another once its own has moved away from the bell.",
