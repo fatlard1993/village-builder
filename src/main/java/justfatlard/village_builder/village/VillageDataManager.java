@@ -155,6 +155,7 @@ public class VillageDataManager {
             // As dawn comes and not again: what is ready later in the morning waits for the next one.
             int currentTick = world.getServer().getTickCount();
             for (VillageData villageData : new ArrayList<>(this.villages.values())) {
+               if (!hasItsTable(world, villageData)) continue;
                if (this.isConstructionReady(world, villageData, currentTick)) {
                   this.orchestrator.buildAtDawn(world, villageData);
                } else {
@@ -165,6 +166,15 @@ public class VillageDataManager {
 
          this.orchestrator.tickAdmireEvents(world, this.tickCounter);
       }
+   }
+
+   /**
+    * A village whose table is gone keeps its stores for a new one put near, and does no work till then:
+    * moving a table that is not there puts one up from nothing.
+    */
+   private static boolean hasItsTable(ServerLevel world, VillageData villageData) {
+      BlockPos center = villageData.getVillageCenter();
+      return world.hasChunkAt(center) && world.getBlockState(center).is(Main.BUILDERS_TABLE_BLOCK);
    }
 
    private boolean isConstructionReady(ServerLevel world, VillageData villageData, int currentTick) {
