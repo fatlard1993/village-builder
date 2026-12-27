@@ -80,7 +80,7 @@ public class RushSuppliesQuest extends VillagerQuest {
    public void onComplete(ServerPlayer player) {
       InventoryHelper.removeItem(player.getInventory(), requiredItem, requiredAmount);
       if (player.level() instanceof ServerLevel world) {
-         Main.villages(world).addMaterialToVillage(world, tablePos, requiredItem, requiredAmount);
+         Main.villages(world).addMaterialToVillage(world, tablePos, requiredItem, requiredAmount, player);
       }
       String[] responses = this.late ? new String[]{
          "Everybody has gone home for today, but we'll use it tomorrow. Thank you for bringing it.",

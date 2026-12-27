@@ -157,14 +157,6 @@ class ConstructionOrchestrator {
 
       if (gathered > 0) {
          manager.markPersistentDirty();
-         // The gathering itself is not announced. It happens every dawn, in every village, whether
-         // or not anyone asked for it or is anywhere near - a running total nobody is acting on,
-         // arriving on its own schedule. What the builders have is visible by asking them; the
-         // messages worth sending are the ones that answer something a player just did.
-         if (overflow > 0) {
-            manager.notifyGathering(world, center,
-               Component.translatable("message.village-builder.inventory_full"));
-         }
          LOGGER.debug("Village at {} gathered {} {} ({} builder{}, {} overflow)",
             center, gathered, targetItemKey, builderCount, builderCount > 1 ? "s" : "", overflow);
       }

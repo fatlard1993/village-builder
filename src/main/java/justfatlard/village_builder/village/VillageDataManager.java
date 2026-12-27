@@ -19,18 +19,19 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 
 public class VillageDataManager {
    private static final Logger LOGGER = LoggerFactory.getLogger("village-builder");
    private static final int TICK_INTERVAL = 20;
    private static final int CLEANUP_INTERVAL = 6000;
    private static final int VILLAGE_RADIUS = 64;
-   private static final int GATHERING_NOTIFICATION_RADIUS = 32;
    private static final int FUZZY_MATCH_RADIUS = 16;
 
    private Map<BlockPos, VillageData> villages = new HashMap<>();
@@ -252,7 +253,8 @@ public class VillageDataManager {
 
    // --- Material & plan management ---
 
-   public void addMaterialToVillage(ServerLevel world, BlockPos tablePos, Item item, int count) {
+   /** Told in one line above the hotbar of whoever brought it, and to nobody else. */
+   public void addMaterialToVillage(ServerLevel world, BlockPos tablePos, Item item, int count, @Nullable ServerPlayer giver) {
       VillageData villageData = this.resolveVillageData(world, tablePos);
       if (villageData == null) {
          LOGGER.warn("Cannot add materials; no village found near {}", tablePos);
@@ -264,17 +266,17 @@ public class VillageDataManager {
 
       int accepted = count - overflow;
       StructurePlan plan = villageData.getCurrentPlan();
-      if (plan != null && accepted > 0) {
+      if (giver != null && overflow == 0 && plan != null && accepted > 0) {
          float completion = villageData.getCompletionPercentage() * 100.0F;
          String itemName = Component.translatable(item.getDescriptionId()).getString();
-         this.notifyVillage(world, tablePos,
+         giver.sendOverlayMessage(
             Component.translatable("message.village-builder.materials_added", accepted, itemName, String.format("%.1f", completion)));
       }
 
       if (overflow > 0) {
          // Not dropped: whoever was paid or thanked for it could pick it up and hand it in again.
          villageData.holdWorth(overflow * GiftWorth.of(item));
-         this.notifyVillage(world, tablePos, Component.translatable("message.village-builder.overflow_held",
+         if (giver != null) giver.sendOverlayMessage(Component.translatable("message.village-builder.overflow_held",
             overflow, Component.translatable(item.getDescriptionId())));
       }
 
@@ -299,13 +301,6 @@ public class VillageDataManager {
       }
       village.holdWorth(held);
       this.markPersistentDirty();
-      if (stored > 0) {
-         this.notifyVillage(world, village.getVillageCenter(), Component.translatable("message.village-builder.donation_accepted", stored));
-      }
-      if (held > 0) {
-         this.notifyVillage(world, village.getVillageCenter(),
-            Component.translatable("message.village-builder.donation_held", GiftWorth.emeralds(held)));
-      }
       LOGGER.info("Village at {} was given {} stack(s): {} items stored, {} emeralds' worth held",
          village.getVillageCenter(), taken.size(), stored, GiftWorth.emeralds(held));
       return taken;
@@ -376,16 +371,8 @@ public class VillageDataManager {
    }
 
    void notifyVillage(ServerLevel world, BlockPos center, Component message) {
-      this.notifyPlayersInRadius(world, center, VILLAGE_RADIUS, message);
-   }
-
-   void notifyGathering(ServerLevel world, BlockPos center, Component message) {
-      this.notifyPlayersInRadius(world, center, GATHERING_NOTIFICATION_RADIUS, message);
-   }
-
-   private void notifyPlayersInRadius(ServerLevel world, BlockPos center, int radius, Component message) {
       world.players().forEach(player -> {
-         if (player.blockPosition().closerThan(center, radius)) player.sendSystemMessage(message);
+         if (player.blockPosition().closerThan(center, VILLAGE_RADIUS)) player.sendSystemMessage(message);
       });
    }
 
