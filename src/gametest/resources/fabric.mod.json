@@ -22,6 +22,7 @@
 			"justfatlard.village_builder.gametest.RefusedPlans",
 			"justfatlard.village_builder.gametest.OnlyTheGiverHears",
 			"justfatlard.village_builder.gametest.OneTableATown",
+			"justfatlard.village_builder.gametest.PatronsAreThanked",
 			"justfatlard.village_builder.gametest.BuildersAcrossTown",
 			"justfatlard.village_builder.gametest.NoTableNoBuilding",
 			"justfatlard.village_builder.gametest.OnlyAsDawnComes",

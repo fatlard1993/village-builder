@@ -27,7 +27,7 @@
 
 ### Construction
 - Plans auto-assigned on village discovery and after each completed build
-- Players can buy alternative plans from Builder villagers to influence the direction
+- Players can buy alternative plans from Builder villagers to influence the direction. With [Village Quests](https://github.com/fatlard1993/village-quests), the village thinks better of whoever bought the plan once the building is up, on or not
 - Materials tracked in a shared 27-slot inventory
 - Construction triggers once, as dawn comes, when all materials are gathered and a Builder is present. What is finished gathering or given later in the morning waits for the next dawn; nothing goes up in the day
 - The Builder looks over all the ground within 48 blocks of the table, and prefers a level spot near the middle with room round it. Slopes of a block or two are cut and filled to fit; ice, water, trees, farmland and anything built are left alone

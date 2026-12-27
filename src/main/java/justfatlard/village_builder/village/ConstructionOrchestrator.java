@@ -262,6 +262,7 @@ class ConstructionOrchestrator {
 
       int nextBuildCount = villageData.getBuiltStructures().size() + 1;
       if (!arena) {
+         VillageQuestsIntegration.thankPlayer(world, villageData.getPlanPatronUuid(), center, PATRON_THANKS);
          BuilderMailRegistration.notifyConstructionComplete(
             world.getServer(), center, plan.getDisplayName(),
             villageName, villageData.getPlanPatronUuid(), patronName, offTheme, nextBuildCount);
@@ -386,6 +387,9 @@ class ConstructionOrchestrator {
       List<BlockPos> spots = near.isEmpty() ? further : near;
       return spots.isEmpty() ? null : spots.get(world.getRandom().nextInt(spots.size()));
    }
+
+   /** The standing a finished building earns whoever bought its plan. */
+   private static final int PATRON_THANKS = 10;
 
    /** Past the furthest the table moves, with room for whoever has wandered from it. */
    private static final double CREW_REACH = 128.0;

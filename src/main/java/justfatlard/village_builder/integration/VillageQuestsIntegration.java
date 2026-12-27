@@ -1,8 +1,10 @@
 package justfatlard.village_builder.integration;
 
 import java.lang.reflect.Method;
+import java.util.UUID;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +14,7 @@ public class VillageQuestsIntegration {
    public static final boolean AVAILABLE;
    private static Method getVillageNameMethod;
    private static Method getPlayerReputationMethod;
+   private static Method thankPlayerMethod;
    private static Method modifyPlayerReputationMethod;
    private static Method takeSuppliesMethod;
    private static Method giveSuppliesMethod;
@@ -60,6 +63,16 @@ public class VillageQuestsIntegration {
          }
       } else {
          return false;
+      }
+   }
+
+   /** Thanks a player who may not be on. A Village Quests too old to do that thanks nobody. */
+   public static void thankPlayer(ServerLevel world, UUID player, BlockPos villageCenter, int points) {
+      if (thankPlayerMethod == null || player == null) return;
+      try {
+         thankPlayerMethod.invoke(null, world, player, villageCenter, points);
+      } catch (ReflectiveOperationException e) {
+         LOGGER.warn("Could not have the village thank a player: {}", e.toString());
       }
    }
 
@@ -121,6 +134,12 @@ public class VillageQuestsIntegration {
                takeSuppliesMethod = take;
             } catch (NoSuchMethodException old) {
                LOGGER.warn("village-quests: supplies cannot be owed; update it, or taking a lot from a Builder's Table makes an enemy");
+            }
+
+            try {
+               thankPlayerMethod = villageAPI.getMethod("thankPlayer", ServerLevel.class, UUID.class, BlockPos.class, int.class);
+            } catch (NoSuchMethodException old) {
+               LOGGER.warn("village-quests: nobody can be thanked for a building; update it for that");
             }
 
             loaded = true;
