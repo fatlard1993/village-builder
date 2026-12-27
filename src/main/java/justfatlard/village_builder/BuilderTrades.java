@@ -30,7 +30,6 @@ import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.item.trading.TradeSet;
-import net.minecraft.world.phys.AABB;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -178,9 +177,7 @@ public class BuilderTrades {
     // ---------------------------------------------------------------------------
 
     public static void refreshVillagerOffers(ServerLevel world, BlockPos villageCenter) {
-        AABB area = new AABB(villageCenter).inflate(96);
-        for (Villager villager : world.getEntitiesOfClass(Villager.class, area,
-                v -> v.getVillagerData().profession().is(Main.BUILDER_KEY))) {
+        for (Villager villager : BuildersTableFinder.buildersOf(world, villageCenter)) {
             // Rebuilt in place, not just emptied: the game refills a trade list only when the
             // villager has none at all or levels up, so an emptied one stayed empty and a builder
             // had nothing to sell after every building.
@@ -204,7 +201,7 @@ public class BuilderTrades {
     public static List<MerchantOffer> buildDynamicOffers(ServerLevel world, BlockPos villagerPos, int villagerLevel) {
         List<MerchantOffer> offers = new ArrayList<>();
 
-        BlockPos tablePos = BuildersTableFinder.findNearestBuildersTable(world, villagerPos);
+        BlockPos tablePos = BuildersTableFinder.tableFor(world, villagerPos);
         VillageData data = (tablePos != null)
                 ? Main.villages(world).getExistingVillageData(world, tablePos)
                 : null;

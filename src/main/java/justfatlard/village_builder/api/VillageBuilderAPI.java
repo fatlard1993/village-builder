@@ -148,7 +148,7 @@ public class VillageBuilderAPI {
       return villages;
    }
 
-   /** The village whose Builder's Table is within 64 blocks of a place, or null. */
+   /** The village whose Builder's Table, or any building it has put up, is within 64 blocks of a place, or null. */
    public static UUID villageAt(ServerLevel world, BlockPos pos) {
       if (!VillageDimensions.isVillageWorld(world)) return null;
       VillageData village = Main.villages(world).getVillageData(world, pos);

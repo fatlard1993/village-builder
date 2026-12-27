@@ -63,7 +63,7 @@ public class VillagerEntityMixin {
       Villager villager = (Villager)(Object)this;
       if (villager.getVillagerData().profession().is(Main.BUILDER_KEY)) {
          if (villager.level() instanceof ServerLevel serverWorld) {
-            BlockPos tablePos = BuildersTableFinder.findNearestBuildersTable(serverWorld, villager.blockPosition());
+            BlockPos tablePos = BuildersTableFinder.tableFor(serverWorld, villager.blockPosition());
             if (tablePos == null) {
                LOGGER.warn("Builder villager completed trade but no builder's table found nearby");
                if (villager.getTradingPlayer() instanceof ServerPlayer player) {

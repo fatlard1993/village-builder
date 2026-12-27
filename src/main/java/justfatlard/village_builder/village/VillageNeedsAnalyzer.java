@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.BuildersTableFinder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -257,8 +258,7 @@ public class VillageNeedsAnalyzer {
    }
 
    private int countBuilders() {
-      AABB searchBox = new AABB(this.villageCenter).inflate(64.0);
-      return this.world.getEntitiesOfClass(Villager.class, searchBox, v -> v.getVillagerData().profession().is(Main.BUILDER_KEY)).size();
+      return BuildersTableFinder.buildersOf(this.world, this.villageCenter).size();
    }
 
    private String getBiomeKey() {

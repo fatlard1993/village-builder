@@ -21,7 +21,6 @@ public class BuildersFlagItem extends Item {
    // How far from the flag position to search for an associated Builder's Table.
    // Mirrors the village notification radius; a player staking a site should be
    // within the village's area of influence.
-   private static final int TABLE_SEARCH_RADIUS = 64;
 
    public BuildersFlagItem(Item.Properties properties) {
       super(properties);
@@ -46,7 +45,7 @@ public class BuildersFlagItem extends Item {
          return InteractionResult.FAIL;
       }
 
-      BlockPos tablePos = BuildersTableFinder.findNearestBuildersTable(world, flagPos, TABLE_SEARCH_RADIUS);
+      BlockPos tablePos = BuildersTableFinder.tableFor(world, flagPos);
       if (tablePos == null) {
          if (player != null) {
             player.sendSystemMessage(Component.translatable("message.village-builder.flag.no_table"));

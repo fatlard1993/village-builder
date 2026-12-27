@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.BuildersTableFinder;
 import java.util.ArrayList;
 import org.jspecify.annotations.Nullable;
 import java.util.HashMap;
@@ -119,9 +120,7 @@ class ConstructionOrchestrator {
       long currentTick = world.getServer().getTickCount();
       long[] cached = this.builderCountCache.get(center);
       if (cached != null && currentTick < cached[1]) return (int) cached[0];
-      AABB searchBox = new AABB(center).inflate(64.0);
-      int count = world.getEntitiesOfClass(Villager.class, searchBox,
-         v -> v.getVillagerData().profession().is(Main.BUILDER_KEY)).size();
+      int count = BuildersTableFinder.buildersOf(world, center).size();
       int jitter = (center.hashCode() & Integer.MAX_VALUE) % BUILDER_CACHE_JITTER;
       this.builderCountCache.put(center, new long[]{count, currentTick + BUILDER_CACHE_TICKS + jitter});
       return count;

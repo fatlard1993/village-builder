@@ -22,7 +22,7 @@ public class BuilderQuestRegistration {
       QuestRegistry.registerProfessionQuest("builder", (villager, villagerName, reputation, random) -> {
          if (!(villager.level() instanceof ServerLevel world)) return null;
 
-         BlockPos tablePos = BuildersTableFinder.findNearestBuildersTable(world, villager.blockPosition());
+         BlockPos tablePos = BuildersTableFinder.tableFor(world, villager.blockPosition());
          if (tablePos == null) return null;
 
          VillageData data = Main.villages(world).getExistingVillageData(world, tablePos);

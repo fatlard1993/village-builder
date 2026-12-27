@@ -6,7 +6,7 @@
 - Buys building materials, a new tier at each level (stone, logs, planks, glass/wool/terracotta/bricks, metals/tools/leather); materials sold to a Builder go into the village's stock
 - Pricing follows the current plan: materials it is short of fetch more, materials it has nearly enough of fetch less
 - Sells structure plans from level 2 that let you nudge the village's direction
-- Sells a Builder's Flag at level 5 (4 emeralds): right-click the ground within 64 blocks of a Builder's Table and the village's next building goes there. If it can't, you are told what is in the way and keep the flag
+- Sells a Builder's Flag at level 5 (4 emeralds): right-click the ground within 64 blocks of a Builder's Table, or of anything its village has built, and the village's next building goes there. If it can't, you are told what is in the way and keep the flag
 - Gathers materials autonomously each dawn (rate scales with number of builders)
 
 ### The Builder's Table
@@ -16,7 +16,7 @@
 - Breaking a village's only table drops its stores, and costs the same as taking them. If something else destroys the table, the village keeps its stores for the next one within 16 blocks
 - Shows the current construction plan, progress percentage, and material requirements
 - Crafted from a Crafting Table + Smithing Table + Stonecutter + Furnace (2x2)
-- Spawns naturally in new villages and may appear in existing ones near bells. A town already building from a table is not given another, however far its own has moved
+- Spawns naturally in new villages and may appear in existing ones near bells. A town already building from a table is not given another, however far its own has moved. Everybody within 64 blocks of the table or of something the town has built belongs to it, so a Builder across town still works for it and what you sell them still arrives
 - Moves next to each new building once it is built, and whoever works at it goes on working at it
 
 ### Gifts

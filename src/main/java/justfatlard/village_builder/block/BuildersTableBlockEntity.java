@@ -1,5 +1,6 @@
 package justfatlard.village_builder.block;
 
+import justfatlard.village_builder.util.BuildersTableFinder;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
@@ -31,12 +32,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 
 public class BuildersTableBlockEntity extends BlockEntity {
     // Screen type constant, used to register action/slot handlers in Main
@@ -173,9 +172,7 @@ public class BuildersTableBlockEntity extends BlockEntity {
             materials.add(new BuildersTableData.MaterialInfo(itemId.toString(), have, req.amount()));
         }
 
-        AABB searchBox = new AABB(this.worldPosition).inflate(64.0);
-        int builderCount = serverWorld.getEntitiesOfClass(Villager.class, searchBox,
-            v -> v.getVillagerData().profession().is(Main.BUILDER_KEY)).size();
+        int builderCount = BuildersTableFinder.buildersOf(serverWorld, this.worldPosition).size();
 
         return new BuildersTableData(plan.getDisplayName(), needReason, materials, builderCount, villageData.getHeldWorth());
     }

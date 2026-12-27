@@ -190,7 +190,7 @@ public class VillageDataManager {
    // --- Village resolution ---
 
    public VillageData getVillageData(ServerLevel world, BlockPos pos) {
-      BlockPos tablePos = BuildersTableFinder.findNearestBuildersTable(world, pos, VILLAGE_RADIUS);
+      BlockPos tablePos = BuildersTableFinder.tableFor(world, pos);
       if (tablePos == null) {
          LOGGER.debug("No builder's table found near {}; cannot resolve village", pos);
          return null;
@@ -203,7 +203,7 @@ public class VillageDataManager {
    }
 
    public VillageData getExistingVillageData(ServerLevel world, BlockPos pos) {
-      BlockPos tablePos = BuildersTableFinder.findNearestBuildersTable(world, pos, VILLAGE_RADIUS);
+      BlockPos tablePos = BuildersTableFinder.tableFor(world, pos);
       if (tablePos == null) return null;
       return this.villages.get(tablePos);
    }
