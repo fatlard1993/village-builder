@@ -175,6 +175,12 @@ public class BuildersTableFeature {
          return;
       }
 
+      if (isInAVillageWithATable(world, bell)) {
+         worldBells.add(bell);
+         LOGGER.info("Bell at {} is in a village whose table has moved further off", bell);
+         return;
+      }
+
       // Queued rather than placed here. This runs off a chunk-load callback, and
       // the bell can be 48 blocks from the chunk that triggered it, so the ground
       // around it is usually still unloaded: every sampled position lands in a
@@ -182,6 +188,16 @@ public class BuildersTableFeature {
       // anything. Retrying over the following ticks lets the village load first.
       pendingBells.computeIfAbsent(world.dimension(), k -> new HashMap<>())
          .putIfAbsent(bell, PLACEMENT_ATTEMPTS);
+   }
+
+   /**
+    * Whether some village's table, wherever it now stands, has put a building up near this bell. The
+    * table follows each new building, so a town that has grown keeps its table out of the bell's reach.
+    */
+   private static boolean isInAVillageWithATable(ServerLevel world, BlockPos bell) {
+      return Main.villages(world).getVillages().stream()
+         .flatMap(village -> village.getBuiltStructures().stream())
+         .anyMatch(built -> Math.hypot(built.pos().getX() - bell.getX(), built.pos().getZ() - bell.getZ()) <= TABLE_SEARCH_RADIUS);
    }
 
    /**

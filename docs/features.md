@@ -16,7 +16,7 @@
 - Breaking a village's only table drops its stores, and costs the same as taking them. If something else destroys the table, the village keeps its stores for the next one within 16 blocks
 - Shows the current construction plan, progress percentage, and material requirements
 - Crafted from a Crafting Table + Smithing Table + Stonecutter + Furnace (2x2)
-- Spawns naturally in new villages and may appear in existing ones near bells
+- Spawns naturally in new villages and may appear in existing ones near bells. A town already building from a table is not given another, however far its own has moved
 - Moves next to each new building once it is built, and whoever works at it goes on working at it
 
 ### Gifts
