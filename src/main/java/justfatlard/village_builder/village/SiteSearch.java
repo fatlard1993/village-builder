@@ -11,6 +11,7 @@ import justfatlard.village_builder.Main;
 import justfatlard.village_builder.building.BuildingManager;
 import justfatlard.village_builder.building.Groundwork;
 import justfatlard.village_builder.building.VillageGround;
+import justfatlard.village_builder.integration.Glue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap.Types;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,6 +33,8 @@ public final class SiteSearch {
    private static final int RANGE = 48;
    private static final int LEAST_HEADROOM = 4;
    private static final int DOOR_ROOM = 2;
+   /** How far under the ground a building can reach: the slope of its plot, and what is filled or sunk below that. */
+   private static final int DEEPEST = 7;
 
    /** Blocks further out that a plot may be and still be taken over one with a step more slope. */
    private static final double STEP_COST = 6.0;
@@ -41,7 +45,7 @@ public final class SiteSearch {
 
    /** What keeps a building off a plot. */
    public enum Obstacle {
-      SLOPE, WATER, TREES, STREETS, BUILDINGS, NO_WAY_IN, NOT_LOADED;
+      SLOPE, WATER, TREES, STREETS, BUILDINGS, GLUE, NO_WAY_IN, NOT_LOADED;
 
       public Component describe() {
          return Component.translatable("message.village-builder.obstacle." + this.name().toLowerCase(java.util.Locale.ROOT));
@@ -75,6 +79,7 @@ public final class SiteSearch {
    private final BlockPos center;
    private final @Nullable VillageData village;
    private final int range;
+   private final List<BoundingBox> gluedAreas;
    private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
    private final Map<Integer, Boolean> roomFor = new HashMap<>();
 
@@ -88,6 +93,7 @@ public final class SiteSearch {
       this.center = center;
       this.village = village;
       this.range = range;
+      this.gluedAreas = Glue.areas(world);
    }
 
    /**
@@ -265,7 +271,9 @@ public final class SiteSearch {
       BlockPos ground = new BlockPos(x, feetY - 1, z);
       BlockState state = this.world.getBlockState(ground);
       Obstacle obstacle = null;
-      if (!state.getFluidState().isEmpty() || state.is(BlockTags.ICE)) {
+      if (this.isGluedUnder(ground)) {
+         obstacle = Obstacle.GLUE;
+      } else if (!state.getFluidState().isEmpty() || state.is(BlockTags.ICE)) {
          obstacle = Obstacle.WATER;
       } else if (VillageGround.isPath(state)) {
          obstacle = Obstacle.STREETS;
@@ -273,18 +281,29 @@ public final class SiteSearch {
          obstacle = isTree(state) ? Obstacle.TREES : Obstacle.BUILDINGS;
       }
 
+      int gluedFrom = this.gluedAreas.stream().filter(area -> area.minY() >= feetY && area.isInside(x, area.minY(), z))
+         .mapToInt(BoundingBox::minY).min().orElse(Integer.MAX_VALUE);
       int skyFrom = this.world.getHeight(Types.WORLD_SURFACE, x, z);
       for (int y = feetY; y < skyFrom; y++) {
+         if (y >= gluedFrom) break;
          BlockState above = this.world.getBlockState(ground.atY(y));
+         if (!above.isAir() && Glue.holds(this.world, ground.atY(y))) return new Column(feetY, obstacle, solidFloor(state, obstacle), y, Obstacle.GLUE);
          if (!Groundwork.isClearable(above)) {
             return new Column(feetY, obstacle, solidFloor(state, obstacle), y, isTree(above) ? Obstacle.TREES : Obstacle.BUILDINGS);
          }
       }
-      return new Column(feetY, obstacle, solidFloor(state, obstacle), Integer.MAX_VALUE, null);
+      return new Column(feetY, obstacle, solidFloor(state, obstacle), gluedFrom, gluedFrom == Integer.MAX_VALUE ? null : Obstacle.GLUE);
+   }
+
+   private boolean isGluedUnder(BlockPos ground) {
+      for (int down = 0; down < DEEPEST; down++) {
+         if (Glue.holds(this.world, ground.below(down))) return true;
+      }
+      return false;
    }
 
    private static boolean solidFloor(BlockState state, @Nullable Obstacle obstacle) {
-      return state.isSolid() && obstacle != Obstacle.WATER && obstacle != Obstacle.TREES;
+      return state.isSolid() && obstacle != Obstacle.WATER && obstacle != Obstacle.TREES && obstacle != Obstacle.GLUE;
    }
 
    private static boolean isTree(BlockState state) {

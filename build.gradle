@@ -52,6 +52,23 @@ dependencies {
 		// Standing with a village is only kept when it is there.
 		if (project.findProperty("test.level") == "full") gametestRuntimeOnly files(villageQuestsJar)
 	}
+
+	// Optional: Kragle, compile-only and never bundled, for the glue a village keeps off.
+	def kragleProperties = file("../kragle/gradle.properties")
+	if (kragleProperties.exists()) {
+		def kragleVersion = new Properties().with {
+			kragleProperties.withInputStream { load(it) }
+			getProperty("mod_version")
+		}
+		def kragleJar = file("../kragle/build/libs/kragle-${kragleVersion}.jar")
+		if (!kragleJar.exists()) {
+			throw new GradleException("kragle ${kragleVersion} is not built. Run" +
+				" `mc-build kragle` (or ./gradlew build in ../kragle) first -" +
+				" this mod compiles against its API.")
+		}
+		compileOnly files(kragleJar)
+		if (project.findProperty("test.level") == "full") gametestRuntimeOnly files(kragleJar)
+	}
 }
 
 // Fabric tests these predicates against the loader's *normalized* game version,

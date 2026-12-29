@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import justfatlard.village_builder.Main;
+import justfatlard.village_builder.integration.Glue;
 import justfatlard.village_builder.building.VillageGround;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
@@ -294,7 +295,7 @@ public class BuildersTableFeature {
       if (!world.getBlockState(pos).isAir()) {
          return false;
       }
-      if (!world.getBlockState(pos.above()).isAir()) {
+      if (!world.getBlockState(pos.above()).isAir() || Glue.holds(world, pos)) {
          return false;
       }
       BlockState groundState = world.getBlockState(pos.below());

@@ -9,6 +9,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import justfatlard.village_builder.integration.Glue;
 import justfatlard.village_builder.village.VillageDataManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -177,11 +178,11 @@ public final class VillageGround {
       return null;
    }
 
-   /** Lays the route in the street's own surface, over soil and sand and never over anything built. */
+   /** Lays the route in the street's own surface, over soil and sand and never over anything built or glued. */
    public void pave(Route route) {
       for (BlockPos column : route.columns()) {
          BlockPos feet = this.world.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, column);
-         if (!PAVABLE.contains(this.world.getBlockState(feet.below()).getBlock())) continue;
+         if (!PAVABLE.contains(this.world.getBlockState(feet.below()).getBlock()) || Glue.holds(this.world, feet.below())) continue;
          for (BlockPos above : List.of(feet.above(), feet)) {
             this.clearPlant(above);
          }
@@ -205,7 +206,7 @@ public final class VillageGround {
    /** Clears only what grows: a torch or a carpet by the door is the house's. */
    private void clearPlant(BlockPos pos) {
       BlockState state = this.world.getBlockState(pos);
-      if (state.getBlock() instanceof VegetationBlock || state.is(Blocks.SNOW)) {
+      if ((state.getBlock() instanceof VegetationBlock || state.is(Blocks.SNOW)) && !Glue.holds(this.world, pos)) {
          this.world.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
       }
    }

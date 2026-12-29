@@ -32,6 +32,7 @@
 - Materials tracked in a shared 27-slot inventory
 - Construction triggers once, as dawn comes, when all materials are gathered and a Builder is present. What is finished gathering or given later in the morning waits for the next dawn; nothing goes up in the day
 - The Builder looks over all the ground within 48 blocks of the table, and prefers a level spot near the middle with room round it. Slopes of a block or two are cut and filled to fit; ice, water, trees, farmland and anything built are left alone
+- Natural ground looks the same whoever laid it, so a dirt terrace or a sand garden of yours can be built on. With [Kragle](https://github.com/fatlard1993/kragle), glue it: nothing glued is built on, dug up, filled in or paved over, nor is the air in a glued area
 - The village only plans what it has room for. If a plan you chose has nowhere to go, you are told why and it is kept for three dawns while you make room
 - Nobody is walled in: whoever is standing where a building goes up is stepped to the nearest clear spot beside or inside it
 - A building goes up off the streets and clear of other doors, set into the ground as the game's own village houses are, facing the way that gives its door the shortest walk to a street

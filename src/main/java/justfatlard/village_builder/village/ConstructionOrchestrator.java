@@ -16,6 +16,7 @@ import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType;
 import justfatlard.village_builder.building.VillageGround;
+import justfatlard.village_builder.integration.Glue;
 import justfatlard.village_builder.integration.BuilderMailRegistration;
 import justfatlard.village_builder.integration.VillageQuestsIntegration;
 import justfatlard.village_builder.util.VillageDimensions;
@@ -383,6 +384,7 @@ class ConstructionOrchestrator {
                   && world.getBlockState(spot).isAir()
                   && !VillageGround.isPath(world.getBlockState(spot.below()))
                   && !SiteSearch.crowdsADoor(world, spot, 1)
+                  && !Glue.holds(world, spot) && !Glue.holds(world, spot.below())
                   && !villageData.overlapsExistingStructure(spot, 2)) {
                (distance <= TABLE_USUAL ? near : further).add(spot);
             }
@@ -421,7 +423,7 @@ class ConstructionOrchestrator {
 
    /**
     * Where a structure with its own {@link justfatlard.village_builder.api.SiteFinder} goes: the
-    * finder's answer, unless it is outside the border or on top of something this village built.
+    * finder's answer, unless it is outside the border or on top of something glued or built by this village.
     */
    private BlockPos findSitedSpot(ServerLevel world, VillageData villageData, StructureEntry entry, int clearanceSize) {
       BlockPos site;
@@ -435,10 +437,19 @@ class ConstructionOrchestrator {
       WorldBorder worldBorder = world.getWorldBorder();
       if (!worldBorder.isWithinBounds(site)
             || !worldBorder.isWithinBounds(site.offset(clearanceSize, 0, clearanceSize))
-            || villageData.overlapsExistingStructure(site, clearanceSize)) {
+            || villageData.overlapsExistingStructure(site, clearanceSize)
+            || isGlued(world, site, clearanceSize)) {
          return null;
       }
       return site;
+   }
+
+   /** Whether anything is glued within half a building's width of its own site, up or down: its finder dealt with the ground. */
+   private static boolean isGlued(ServerLevel world, BlockPos site, int size) {
+      for (BlockPos at : BlockPos.betweenClosed(site.offset(0, -size / 2, 0), site.offset(size - 1, size / 2, size - 1))) {
+         if (Glue.holds(world, at)) return true;
+      }
+      return false;
    }
 
    private static SiteSearch.Outcome findBuildingSpot(ServerLevel world, VillageData villageData, Identifier structureId, int clearanceSize) {

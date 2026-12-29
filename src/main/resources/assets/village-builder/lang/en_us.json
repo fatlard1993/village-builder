@@ -27,6 +27,7 @@
   "message.village-builder.obstacle.trees": "trees are in the way",
   "message.village-builder.obstacle.streets": "the streets are in the way",
   "message.village-builder.obstacle.buildings": "something built is in the way",
+  "message.village-builder.obstacle.glue": "something glued is in the way",
   "message.village-builder.obstacle.no_way_in": "there is no way to its door",
   "message.village-builder.obstacle.not_loaded": "the land there is too far off to see",
   "message.village-builder.plan_changed_no_space": "§eThe Builder has chosen a plan that fits. The materials are kept.",

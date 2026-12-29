@@ -28,6 +28,8 @@ village-builder/
 │   │   │   ├── BuilderFetchQuest.java         # Fetch-materials quest type (village-quests)
 │   │   │   ├── BuilderMailRegistration.java   # Mail notifications for village-mail
 │   │   │   ├── BuilderQuestRegistration.java  # Registers quest types for village-quests
+│   │   │   ├── Glue.java                      # What Kragle holds, which no building, fill, path or table may touch
+│   │   │   ├── KragleGlue.java                # The half of Glue compiled against Kragle
 │   │   │   ├── RushSuppliesQuest.java         # Time-sensitive delivery quest type (village-quests)
 │   │   │   ├── SurveyBuildSiteQuest.java      # Build-site survey quest type (village-quests)
 │   │   │   ├── VillageMailIntegration.java    # Soft dep via reflection (village-mail)

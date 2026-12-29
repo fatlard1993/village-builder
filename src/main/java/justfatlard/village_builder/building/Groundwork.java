@@ -1,6 +1,7 @@
 package justfatlard.village_builder.building;
 
 import java.util.Arrays;
+import justfatlard.village_builder.integration.Glue;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -68,7 +69,7 @@ public final class Groundwork {
    /**
     * Brings a plot to the height of {@code origin}: natural ground above it is cut away, hollows
     * below it are filled, and what grows there is cleared. Hollows are filled one block outside the
-    * plot as well, so no wall stands over a drop. Nothing is touched unless all of it is loaded.
+    * plot as well, so no wall stands over a drop, but never what somebody has glued. Nothing is touched unless all of it is loaded.
     */
    public static boolean level(ServerLevel world, BlockPos origin, int width, int depth) {
       for (int x = -1; x <= width; x++) {
@@ -123,6 +124,7 @@ public final class Groundwork {
       int floor = column.getY() - 1;
       for (int y = floor; y > floor - FILL_DEPTH; y--) {
          BlockPos pos = column.atY(y);
+         if (Glue.holds(world, pos)) break;
          BlockState state = world.getBlockState(pos);
          if (!state.isAir() && !state.canBeReplaced()) {
             boolean halfBlock = y < floor && isNatural(world, pos, state) && topOf(world, pos, state) == SLAB_TOP;
