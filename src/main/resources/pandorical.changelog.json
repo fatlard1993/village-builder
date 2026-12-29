@@ -5,6 +5,9 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.27": [
+      "The Neighbours achievements have their cobblestone background again, not a pink and black checkerboard."
+    ],
     "1.0.26": [
       "A village thinks better of whoever bought the plan for a building, once the building is up."
     ],
