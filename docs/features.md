@@ -28,6 +28,7 @@
 ### Construction
 - Plans auto-assigned on village discovery and after each completed build
 - Players can buy alternative plans from Builder villagers to influence the direction. With [Village Quests](https://github.com/fatlard1993/village-quests), the village thinks better of whoever bought the plan once the building is up, on or not
+- With [Village Castles](https://github.com/fatlard1993/village-castles), a grown village plans a castle next: once it has 15 villagers, two Builders and five finished buildings, the biggest it has the Builders and the room for (the Castle Seat takes three Builders). One a village, and none where the village came with one. If the ground turns out not to do, it builds something else before it tries again
 - Materials tracked in a shared 27-slot inventory
 - Construction triggers once, as dawn comes, when all materials are gathered and a Builder is present. What is finished gathering or given later in the morning waits for the next dawn; nothing goes up in the day
 - The Builder looks over all the ground within 48 blocks of the table, and prefers a level spot near the middle with room round it. Slopes of a block or two are cut and filled to fit; ice, water, trees, farmland and anything built are left alone

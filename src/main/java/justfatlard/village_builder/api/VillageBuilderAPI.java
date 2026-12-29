@@ -62,7 +62,7 @@ public class VillageBuilderAPI {
     * that count, so a village could hold one of yours and still be offered another. Register a
     * seeder and it is asked once, when the village's data is first created, how many of the group
     * are already present; the answer is folded into the village's tally before its first plan is
-    * chosen.
+    * chosen. A grown village about to plan a castle is asked again, once for each place it has built.
     *
     * <p>Called on the server thread during village discovery, so keep it cheap: a structure lookup
     * or a short block scan, not a world sweep. Register from your mod's initializer.

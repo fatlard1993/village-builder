@@ -38,6 +38,7 @@ No hardcoded list of buildings: whatever the game's village pools hold (a datapa
 - Scans village conditions: housing, food supply, farmland, profession diversity, defenses
 - Six-tier priority system: Housing > Food > Profession > Defense > Utility > Prosperity
 - Automatically selects construction plans based on what the village lacks most
+- With Village Castles installed, a village of 15 with two Builders and five finished buildings plans a castle next, whatever else it lacks
 
 ### Server commands
 

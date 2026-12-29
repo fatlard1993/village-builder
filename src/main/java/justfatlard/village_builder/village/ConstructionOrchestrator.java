@@ -480,6 +480,8 @@ class ConstructionOrchestrator {
          manager.notifyVillage(world, center, Component.translatable("message.village-builder.make_room"));
          return;
       }
+      StructureEntry entry = Main.STRUCTURE_REGISTRY.get(plan.getStructureId());
+      if (entry != null && VillageNeedsAnalyzer.GREAT_WORK.equals(entry.limitGroup())) villageData.putOffGreatWork();
       villageData.resetPlacementFailures();
       villageData.clearCurrentPlan();
       villageData.clearAnalyzer();

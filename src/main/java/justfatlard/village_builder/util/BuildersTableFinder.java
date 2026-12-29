@@ -2,6 +2,7 @@ package justfatlard.village_builder.util;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import justfatlard.village_builder.Main;
 import justfatlard.village_builder.village.VillageData;
 import net.minecraft.core.BlockPos;
@@ -40,13 +41,22 @@ public class BuildersTableFinder {
 
    /** The Builders of the village whose table this is: those near it, and those elsewhere in the same town. */
    public static List<Villager> buildersOf(ServerLevel world, BlockPos table) {
+      return villagersOf(world, table, v -> v.getVillagerData().profession().is(Main.BUILDER_KEY));
+   }
+
+   /** Everybody in that village, across the whole town. */
+   public static List<Villager> villagersOf(ServerLevel world, BlockPos table) {
+      return villagersOf(world, table, v -> true);
+   }
+
+   private static List<Villager> villagersOf(ServerLevel world, BlockPos table, Predicate<Villager> wanted) {
       AABB near = new AABB(table).inflate(REACH);
       AABB town = near;
       for (VillageData village : Main.villages(world).getVillages()) {
          if (!village.getVillageCenter().equals(table)) continue;
          for (VillageData.BuiltStructure built : village.getBuiltStructures()) town = town.minmax(new AABB(built.pos()).inflate(REACH));
       }
-      return world.getEntitiesOfClass(Villager.class, town, v -> v.getVillagerData().profession().is(Main.BUILDER_KEY)
+      return world.getEntitiesOfClass(Villager.class, town, v -> wanted.test(v)
          && (near.intersects(v.getBoundingBox()) || table.equals(tableFor(world, v.blockPosition()))));
    }
 

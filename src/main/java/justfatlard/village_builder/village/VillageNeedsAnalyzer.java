@@ -2,12 +2,14 @@ package justfatlard.village_builder.village;
 
 import justfatlard.village_builder.util.BuildersTableFinder;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Map.Entry;
 import justfatlard.village_builder.Main;
+import justfatlard.village_builder.api.VillageBuilderAPI;
 import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureRegistry;
@@ -46,6 +48,14 @@ public class VillageNeedsAnalyzer {
    private static final int GOLEM_TO_VILLAGER_RATIO = 10;
    private static final int UTILITY_POPULATION_THRESHOLD = 5;
    private static final float DIVERSITY_TARGET_PROFESSIONS = 5.0F;
+   /**
+    * What a village builds once it has grown up, whatever else it is short of: the limit group Village Castles puts
+    * its castles in. Left to the needs, one had to come up at random among a dozen houses, and none ever did.
+    */
+   public static final String GREAT_WORK = "village-castles:castle";
+   private static final int GREAT_WORK_VILLAGERS = 15;
+   private static final int GREAT_WORK_BUILDERS = 2;
+   private static final int GREAT_WORK_BUILDINGS = 5;
    private final ServerLevel world;
    private final BlockPos villageCenter;
    private int villagerCount = 0;
@@ -198,9 +208,37 @@ public class VillageNeedsAnalyzer {
       return this.sites;
    }
 
+   /** The biggest great work a grown village has the Builders and the room for, or null: it is no such village, or has one. */
+   private StructurePlan greatWork(int builderCount) {
+      if (builderCount < GREAT_WORK_BUILDERS) return null;
+      VillageData village = Main.villages(this.world).getExistingVillageData(this.world, this.villageCenter);
+      if (village == null || village.isGreatWorkPutOff() || village.getBuiltStructures().size() < GREAT_WORK_BUILDINGS) return null;
+      if (village.getLimitGroupCount(GREAT_WORK) > 0 || BuildersTableFinder.villagersOf(this.world, this.villageCenter).size() < GREAT_WORK_VILLAGERS) return null;
+      this.askAgainWhatStands(village);
+      return Main.STRUCTURE_REGISTRY.getAll().stream()
+         .filter(entry -> GREAT_WORK.equals(entry.limitGroup()) && entry.minBuildersRequired() <= builderCount && village.canBuild(entry))
+         .sorted(Comparator.comparingInt(StructureEntry::totalMaterialCost).reversed())
+         .filter(this::hasSiteFor)
+         .findFirst().map(StructurePlan::new).orElse(null);
+   }
+
+   /**
+    * A village found before anyone could say what it came with was never asked, and its table has moved with every
+    * building since, so it is asked wherever it has built.
+    */
+   private void askAgainWhatStands(VillageData village) {
+      VillageBuilderAPI.seedLimitGroups(this.world, this.villageCenter, village);
+      for (VillageData.BuiltStructure built : village.getBuiltStructures()) {
+         if (this.world.hasChunkAt(built.pos())) VillageBuilderAPI.seedLimitGroups(this.world, built.pos(), village);
+      }
+   }
+
    public StructurePlan getRecommendedPlan() {
-      List<VillageNeedsAnalyzer.VillageNeed> priorities = this.analyzeNeedsByPriority();
       int builderCount = this.countBuilders();
+      StructurePlan greatWork = this.greatWork(builderCount);
+      if (greatWork != null) return greatWork;
+
+      List<VillageNeedsAnalyzer.VillageNeed> priorities = this.analyzeNeedsByPriority();
       VillageNeedsAnalyzer.VillageNeed topNeed = priorities.get(0);
       if (this.isBuilderBottlenecked(topNeed, builderCount)) {
          String biomeKey = this.getBiomeKey();

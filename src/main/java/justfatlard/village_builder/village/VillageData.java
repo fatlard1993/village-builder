@@ -55,6 +55,8 @@ public class VillageData {
    private long heldWorth = 0;
    private UUID planPatronUuid;
    private String planPatronName;
+   /** A great work had nowhere to go when it came to it, so the village builds something else before it plans one again. */
+   private transient boolean greatWorkPutOff;
 
    public VillageData(BlockPos villageCenter) {
       this.villageCenter = villageCenter;
@@ -100,10 +102,19 @@ public class VillageData {
 
    public void recordBuiltStructure(BlockPos pos, int size) {
       this.builtStructures.add(new BuiltStructure(pos, size));
+      this.greatWorkPutOff = false;
       while (this.builtStructures.size() > MAX_BUILT_STRUCTURES) {
          this.builtStructures.remove(0);
       }
       this.markDirty();
+   }
+
+   boolean isGreatWorkPutOff() {
+      return this.greatWorkPutOff;
+   }
+
+   void putOffGreatWork() {
+      this.greatWorkPutOff = true;
    }
 
    /** Count one completed structure against its limit group. */

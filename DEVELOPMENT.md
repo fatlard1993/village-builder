@@ -121,6 +121,7 @@ Scans village area to determine what to build next:
 - Counts beds, villagers, food, farmland, iron golems, profession diversity
 - Returns prioritized need: HOUSING > FOOD > PROFESSION > DEFENSE > UTILITY > PROSPERITY
 - Metrics cached for 1200 ticks (60 seconds)
+- Before any need, `greatWork`: a village with 15 villagers across town, 2 Builders and 5 recorded buildings is given the costliest entry of the limit group `GREAT_WORK` (`village-castles:castle`) that it has the Builders and a site for. One that was refused a site is put off until another building is recorded, so a village cannot be stuck asking for it
 
 ### 4. Construction System
 **Location**: `village/VillageDataManager.java` + `village/ConstructionOrchestrator.java` + `building/BuildingManager.java`

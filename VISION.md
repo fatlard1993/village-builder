@@ -68,6 +68,8 @@ Villages think about survival first, then quality of life, then character.
 5. **Utility:** Storage, wells, community infrastructure.
 6. **Prosperity:** Libraries, meeting points, churches, biome-flavored specializations. This is where personality emerges.
 
+Once a village is grown, a castle comes before all of these, once: left to the needs, it was one plan among a dozen houses and never came up.
+
 ## Structure Sources **[live]**
 
 **Vanilla pool (default):** Per-biome village structures from Minecraft's own structure pools. Analyzed at server startup. Material requirements derived from NBT block composition, simplified to base materials (all stone variants map to cobblestone, all wood variants map to their log type, etc.).
@@ -88,7 +90,7 @@ The Builder buys and sells based on village state, not fixed prices.
 
 **Not a city builder.** The player doesn't zone, plan layouts, or manage resources on a spreadsheet. Villages grow organically.
 
-**Not a progression system.** There's no tech tree, no unlocks, no "you must build X before Y" beyond natural need priorities. *(Builder trade tiers do gate higher-cost plans and materials behind villager level-ups, providing a soft sense of progression; the village itself still grows without gating.)*
+**Not a progression system.** There's no tech tree, no unlocks, no "you must build X before Y" beyond natural need priorities. *(Builder trade tiers do gate higher-cost plans and materials behind villager level-ups, providing a soft sense of progression; the village itself still grows without gating.)* A village that has grown up does turn to one great work, a castle where Village Castles is installed, ahead of its needs. It is what growing leads to, not a gate: nothing waits on it, and nobody has to bring it about.
 
 ## The Destination
 
