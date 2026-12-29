@@ -12,6 +12,7 @@ import justfatlard.village_builder.api.VillageBuilderAPI;
 import justfatlard.village_builder.building.StructureEntry;
 import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType.MaterialRequirement;
+import justfatlard.village_builder.village.SiteSearch;
 import justfatlard.village_builder.village.VillageData;
 import justfatlard.village_builder.village.VillageDataManager;
 import justfatlard.village_builder.village.VillageNeedsAnalyzer;
@@ -66,6 +67,7 @@ public final class GrownVillagesBuildCastles implements FabricClientGameTest {
 				real.forEach(entry -> check(entry.maxPerVillage() == 1, entry.id() + " may be built " + entry.maxPerVillage() + " times a village"));
 
 				VillageData village = Main.VILLAGE_DATA_MANAGER.getVillageData(level, table[0]);
+				findsRoomQuickly(level, table[0], village);
 				Main.STRUCTURE_REGISTRY.clear();
 				Main.STRUCTURE_REGISTRY.registerBuildersWorkshops();
 				Main.STRUCTURE_REGISTRY.register(castle("keep", 96, 32, 16, 8));
@@ -79,6 +81,17 @@ public final class GrownVillagesBuildCastles implements FabricClientGameTest {
 			});
 		});
 		System.out.println("[village-builder test] PASSED GrownVillagesBuildCastles");
+	}
+
+	/** Open ground is where there is most to look at: it held the server up for three seconds. Best of three, on a busy machine. */
+	private static void findsRoomQuickly(ServerLevel level, BlockPos table, VillageData village) {
+		long quickest = Long.MAX_VALUE;
+		for (int i = 0; i < 3; i++) {
+			long from = System.nanoTime();
+			check(new SiteSearch(level, table, village).find(id("seat"), 44).site() != null, "there is no room for a castle on open ground: the scene is wrong");
+			quickest = Math.min(quickest, (System.nanoTime() - from) / 1_000_000);
+		}
+		check(quickest < 400, "finding a castle's site held the server up for " + quickest + " ms");
 	}
 
 	private static void grows(ServerLevel level, BlockPos table, VillageData village) {

@@ -61,9 +61,12 @@ public final class Groundwork {
    }
 
    public static int middle(int[] heights) {
-      int[] sorted = heights.clone();
-      Arrays.sort(sorted);
-      return sorted[(sorted.length - 1) / 2];
+      int lowest = Arrays.stream(heights).min().orElseThrow();
+      int[] at = new int[Arrays.stream(heights).max().orElseThrow() - lowest + 1];
+      for (int height : heights) at[height - lowest]++;
+      int height = 0;
+      for (int below = at[0]; below <= (heights.length - 1) / 2; below += at[height]) height++;
+      return lowest + height;
    }
 
    /**

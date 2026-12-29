@@ -124,6 +124,16 @@ public final class VillageGround {
       return column >= 0 && this.reachesGoal[column] && this.feetY[column] == feet.getY();
    }
 
+   /** Whether there is anywhere walked to from the street in this box of columns, edges included. */
+   public boolean isAnyWalkedTo(int minX, int minZ, int maxX, int maxZ) {
+      for (int x = Math.max(minX, this.originX); x <= Math.min(maxX, this.originX + SIDE - 1); x++) {
+         for (int z = Math.max(minZ, this.originZ); z <= Math.min(maxZ, this.originZ + SIDE - 1); z++) {
+            if (this.reachesGoal[this.column(x, z)]) return true;
+         }
+      }
+      return false;
+   }
+
    /** False where there is neither a street nor ground by the centre, so nothing can be said to be walked to. */
    public boolean isWalkable() {
       for (boolean from : this.goal) if (from) return true;
