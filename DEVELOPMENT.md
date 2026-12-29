@@ -357,7 +357,7 @@ All commands require operator (permission level 2 / GAMEMASTERS):
 
 ## Installation
 
-Install server-side alongside its declared dependencies (see `fabric.mod.json`); connecting clients need only Pandorical, and that only to open the Builder's Table. Version targets live in `gradle.properties` (Minecraft, loader, Fabric API) and `fabric.mod.json` (Java).
+Install server-side alongside its declared dependencies (see `fabric.mod.json`); connecting Java games need only Pandorical, without which they cannot join. Version targets live in `gradle.properties` (Minecraft, loader, Fabric API) and `fabric.mod.json` (Java).
 
 ## Building from Source
 
