@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -59,6 +60,8 @@ class ConstructionOrchestrator {
    private static final int BUILDER_CACHE_TICKS = 100;
    private static final int BUILDER_CACHE_JITTER = 40;
 
+   /** Of any wood: a log makes four, so this is fewer trees than a dawn of logs. */
+   private static final int PLANKS_GATHERED = 12;
    private static final Map<Item, Integer> GATHER_RATES = Map.ofEntries(
       Map.entry(Items.COBBLESTONE, 12),
       Map.entry(Items.STONE, 12),
@@ -78,6 +81,7 @@ class ConstructionOrchestrator {
       Map.entry(Items.CRIMSON_STEM, 6),
       Map.entry(Items.WARPED_STEM, 6),
       Map.entry(Items.COAL, 5),
+      Map.entry(Items.TORCH, 8),
       Map.entry(Items.GLASS, 4),
       Map.entry(Items.IRON_INGOT, 2),
       Map.entry(Items.LEATHER, 2),
@@ -530,6 +534,8 @@ class ConstructionOrchestrator {
    }
 
    private static int gatherRate(Item item) {
-      return GATHER_RATES.getOrDefault(item, 1);
+      Integer rate = GATHER_RATES.get(item);
+      if (rate != null) return rate;
+      return item.getDefaultInstance().is(ItemTags.PLANKS) ? PLANKS_GATHERED : 1;
    }
 }

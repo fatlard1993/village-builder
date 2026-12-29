@@ -149,8 +149,8 @@ Builders gather materials on their own each dawn:
 | Sandstone | 10 | | Gold Ingot | 1 |
 | Terracotta | 8 | | Diamond | 1 |
 | Logs (all types) / Wool | 6 | | Tools/Bells/Anvils | 1 |
-| Coal | 5 | | | |
-| Glass | 4 | | | |
+| Coal | 5 | | Planks (any wood) | 12 |
+| Glass | 4 | | Torches | 8 |
 
 **Rough timelines (Small House, no player help):** ~25 MC days with 1 builder, ~10 days with 3 builders.
 
