@@ -20,6 +20,7 @@ public final class SmokeTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		Smoke.run(context, "village-builder", session -> {
+			VillageTab.hasItsPicture(context);
 			// At the full level: a finished building's hammer knocks are composed on the client from wood and stone.
 			composed(context, "built", 3, "a finished building's knocks");
 		});
