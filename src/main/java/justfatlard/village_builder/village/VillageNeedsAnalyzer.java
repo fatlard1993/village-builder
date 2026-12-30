@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.Land;
 import justfatlard.village_builder.util.BuildersTableFinder;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -227,9 +228,9 @@ public class VillageNeedsAnalyzer {
     * building since, so it is asked wherever it has built.
     */
    private void askAgainWhatStands(VillageData village) {
-      VillageBuilderAPI.seedLimitGroups(this.world, this.villageCenter, village);
+      if (Land.isReady(this.world, this.villageCenter)) VillageBuilderAPI.seedLimitGroups(this.world, this.villageCenter, village);
       for (VillageData.BuiltStructure built : village.getBuiltStructures()) {
-         if (this.world.hasChunkAt(built.pos())) VillageBuilderAPI.seedLimitGroups(this.world, built.pos(), village);
+         if (Land.isReady(this.world, built.pos())) VillageBuilderAPI.seedLimitGroups(this.world, built.pos(), village);
       }
    }
 
@@ -335,7 +336,7 @@ public class VillageNeedsAnalyzer {
             for (int z = -32; z <= 32; z++) {
                if (x * x + z * z <= 1024) {
                   mutablePos.set(this.villageCenter.getX() + x, this.villageCenter.getY(), this.villageCenter.getZ() + z);
-                  if (this.world.hasChunkAt(mutablePos)) {
+                  if (Land.isReady(this.world, mutablePos)) {
                      for (int y = -10; y <= 20; y++) {
                         mutablePos.set(
                            this.villageCenter.getX() + x, this.villageCenter.getY() + y, this.villageCenter.getZ() + z
@@ -355,7 +356,7 @@ public class VillageNeedsAnalyzer {
             for (int zx = -32; zx <= 32; zx += sampleStep) {
                if (x * x + zx * zx <= 1024) {
                   mutablePos.set(this.villageCenter.getX() + x, this.villageCenter.getY(), this.villageCenter.getZ() + zx);
-                  if (this.world.hasChunkAt(mutablePos)) {
+                  if (Land.isReady(this.world, mutablePos)) {
                      for (int yx = -10; yx <= 20; yx++) {
                         mutablePos.set(
                            this.villageCenter.getX() + x, this.villageCenter.getY() + yx, this.villageCenter.getZ() + zx
@@ -368,6 +369,7 @@ public class VillageNeedsAnalyzer {
                               int stoneNeighbors = 0;
                               for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                                  wellCheckPos.set(mutablePos.getX() + d[0], mutablePos.getY(), mutablePos.getZ() + d[1]);
+                                 if (!Land.isReady(this.world, wellCheckPos)) continue;
                                  Block nb = this.world.getBlockState(wellCheckPos).getBlock();
                                  if (nb == Blocks.COBBLESTONE || nb == Blocks.STONE_BRICKS
                                        || nb == Blocks.MOSSY_COBBLESTONE || nb == Blocks.COBBLESTONE_WALL

@@ -1,5 +1,6 @@
 package justfatlard.village_builder.building;
 
+import justfatlard.village_builder.util.Land;
 import java.util.Arrays;
 import justfatlard.village_builder.integration.Glue;
 import net.minecraft.core.BlockPos;
@@ -75,13 +76,9 @@ public final class Groundwork {
     * plot as well, so no wall stands over a drop, but never what somebody has glued. Nothing is touched unless all of it is loaded.
     */
    public static boolean level(ServerLevel world, BlockPos origin, int width, int depth) {
-      for (int x = -1; x <= width; x++) {
-         for (int z = -1; z <= depth; z++) {
-            if (!world.hasChunk((origin.getX() + x) >> 4, (origin.getZ() + z) >> 4)) {
-               LOGGER.warn("Ground at {} is not all loaded, so none of it was levelled", origin);
-               return false;
-            }
-         }
+      if (!Land.isReadyToBuild(world, origin.getX(), origin.getZ(), width, depth)) {
+         LOGGER.warn("Ground at {} is not all loaded, so none of it was levelled", origin);
+         return false;
       }
       for (int x = -1; x <= width; x++) {
          for (int z = -1; z <= depth; z++) {

@@ -1,5 +1,6 @@
 package justfatlard.village_builder.building;
 
+import justfatlard.village_builder.util.Land;
 import java.util.function.BooleanSupplier;
 import justfatlard.pandorical.api.PandoricalApi;
 import net.minecraft.world.phys.AABB;
@@ -56,18 +57,7 @@ public class BuildingManager {
    );
 
    private boolean isBuildAreaLoaded(ServerLevel world, BlockPos origin, int width, int depth) {
-      int minChunkX = origin.getX() >> 4;
-      int maxChunkX = (origin.getX() + width - 1) >> 4;
-      int minChunkZ = origin.getZ() >> 4;
-      int maxChunkZ = (origin.getZ() + depth - 1) >> 4;
-      for (int cx = minChunkX; cx <= maxChunkX; cx++) {
-         for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
-            if (!world.hasChunk(cx, cz)) {
-               return false;
-            }
-         }
-      }
-      return true;
+      return Land.isReadyToBuild(world, origin.getX(), origin.getZ(), width, depth);
    }
 
    public boolean buildStructure(ServerLevel world, BlockPos pos, StructureType type, BlockPos villageCenter) {
@@ -284,6 +274,10 @@ public class BuildingManager {
 
    private boolean raiseBuildPlan(ServerLevel world, BlockPos pos, BuildPlanProvider provider,
                                  String biomeKey, int clearanceSize, BlockPos villageCenter, boolean sited) {
+      if (!sited && !this.isBuildAreaLoaded(world, pos, clearanceSize, clearanceSize)) {
+         LOGGER.warn("Build area at {} not fully loaded for procedural plan, aborting", pos);
+         return false;
+      }
       BlockPos groundPos = sited ? pos
          : new BlockPos(pos.getX(), Groundwork.levelOf(world, pos.getX(), pos.getZ(), clearanceSize, clearanceSize), pos.getZ());
       VillageGround ground = new VillageGround(world, groundPos, villageCenter);
@@ -360,12 +354,12 @@ public class BuildingManager {
    }
 
    private boolean buildFlatStructure(ServerLevel world, BlockPos pos, Blueprint bp, BlockPos villageCenter) {
-      int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), bp.width, bp.depth);
-      pos = new BlockPos(pos.getX(), groundY, pos.getZ());
       if (!this.isBuildAreaLoaded(world, pos, bp.width, bp.depth)) {
          LOGGER.warn("Build area at {} not fully loaded, aborting", pos);
          return false;
       }
+      int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), bp.width, bp.depth);
+      pos = new BlockPos(pos.getX(), groundY, pos.getZ());
       VillageGround ground = new VillageGround(world, pos, villageCenter);
       VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), bp.width, bp.depth);
       Approach approach = bestApproach(ground, plot, plot.sides(pos.getY()));
@@ -388,12 +382,12 @@ public class BuildingManager {
    }
 
    private boolean buildEnclosedStructure(ServerLevel world, BlockPos pos, Blueprint bp, BlockPos villageCenter) {
-      int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), bp.width, bp.depth);
-      pos = new BlockPos(pos.getX(), groundY, pos.getZ());
       if (!this.isBuildAreaLoaded(world, pos, bp.width, bp.depth)) {
          LOGGER.warn("Build area at {} not fully loaded, aborting", pos);
          return false;
       }
+      int groundY = Groundwork.levelOf(world, pos.getX(), pos.getZ(), bp.width, bp.depth);
+      pos = new BlockPos(pos.getX(), groundY, pos.getZ());
       VillageGround ground = new VillageGround(world, pos, villageCenter);
       VillageGround.Plot plot = new VillageGround.Plot(pos.getX(), pos.getZ(), bp.width, bp.depth);
       Approach approach = bestApproach(ground, plot, plot.sides(pos.getY()));

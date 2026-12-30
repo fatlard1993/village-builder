@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.Land;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -15,6 +16,7 @@ import justfatlard.village_builder.building.StructurePlan;
 import justfatlard.village_builder.building.StructureType;
 import justfatlard.village_builder.util.BuildersTableFinder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -58,7 +60,7 @@ public class VillageDataManager {
       Map<BlockPos, BlockPos> toMigrate = new HashMap<>();
 
       for (BlockPos center : new ArrayList<>(this.villages.keySet())) {
-         if (world.hasChunkAt(center) && world.getBlockState(center).getBlock() != Main.BUILDERS_TABLE_BLOCK) {
+         if (Land.isReady(world, center) && world.getBlockState(center).getBlock() != Main.BUILDERS_TABLE_BLOCK) {
             BlockPos nearby = BuildersTableFinder.findNearestBuildersTable(world, center, FUZZY_MATCH_RADIUS);
             if (nearby != null) toMigrate.put(center, nearby);
             else if (!this.villages.get(center).hasStock()) toRemove.add(center);
@@ -175,12 +177,12 @@ public class VillageDataManager {
     */
    private static boolean hasItsTable(ServerLevel world, VillageData villageData) {
       BlockPos center = villageData.getVillageCenter();
-      return world.hasChunkAt(center) && world.getBlockState(center).is(Main.BUILDERS_TABLE_BLOCK);
+      return Land.isReady(world, center) && world.getBlockState(center).is(Main.BUILDERS_TABLE_BLOCK);
    }
 
    private boolean isConstructionReady(ServerLevel world, VillageData villageData, int currentTick) {
       BlockPos center = villageData.getVillageCenter();
-      if (!world.hasChunkAt(center)) return false;
+      if (!Land.isReady(world, center)) return false;
       if (villageData.getCurrentPlan() == null) return false;
       if (!villageData.hasAllMaterials()) return false;
       if (!this.orchestrator.hasBuilder(world, center)) return false;
@@ -216,7 +218,7 @@ public class VillageDataManager {
    public boolean hasOtherTablesInVillage(ServerLevel world, BlockPos brokenTablePos) {
       BlockPos nearby = BuildersTableFinder.findNearestBuildersTable(world, brokenTablePos, FUZZY_MATCH_RADIUS);
       return nearby != null && !nearby.equals(brokenTablePos)
-         && world.hasChunkAt(nearby)
+         && Land.isReady(world, nearby)
          && world.getBlockState(nearby).getBlock() == Main.BUILDERS_TABLE_BLOCK;
    }
 
@@ -240,6 +242,9 @@ public class VillageDataManager {
             return data;
          }
       }
+
+      // What it already has is read off its land, and is only asked the once.
+      if (!Land.isReady(world, tablePos)) return null;
 
       VillageData data = new VillageData(tablePos);
       // Before the first plan is chosen, let other mods declare what this village already has, so
@@ -401,7 +406,8 @@ public class VillageDataManager {
    // --- Biome ---
 
    public static String getVillageBiome(ServerLevel world, BlockPos center) {
-      Holder<Biome> biomeEntry = world.getBiome(center);
+      Holder<Biome> biomeEntry = Land.isReady(world, center) ? world.getBiome(center)
+         : world.getUncachedBiome(QuartPos.fromBlock(center.getX()), QuartPos.fromBlock(center.getY()), QuartPos.fromBlock(center.getZ()));
       Optional<ResourceKey<Biome>> biomeKey = biomeEntry.unwrapKey();
       if (biomeKey.isEmpty()) return "plains";
       String path = biomeKey.get().identifier().getPath();
@@ -420,7 +426,7 @@ public class VillageDataManager {
 
       for (Entry<BlockPos, VillageData> entry : this.villages.entrySet()) {
          BlockPos center = entry.getKey();
-         if (!world.hasChunkAt(center)) continue;
+         if (!Land.isReady(world, center)) continue;
          if (world.getBlockState(center).getBlock() == Main.BUILDERS_TABLE_BLOCK) continue;
 
          BlockPos replacement = BuildersTableFinder.findNearestBuildersTable(world, center, FUZZY_MATCH_RADIUS);

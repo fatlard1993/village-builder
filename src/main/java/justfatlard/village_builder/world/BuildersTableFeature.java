@@ -1,5 +1,6 @@
 package justfatlard.village_builder.world;
 
+import justfatlard.village_builder.util.Land;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -315,6 +316,8 @@ public class BuildersTableFeature {
     * wide and would otherwise pass the first test on the way down through the wall.
     */
    private static boolean standsOnGround(ServerLevel world, BlockPos pos) {
+      if (!Land.isReadyToBuild(world, pos.getX(), pos.getZ())) return false;
+
       for (int depth = 1; depth <= SOLID_DEPTH; depth++) {
          if (!world.getBlockState(pos.below(depth)).isSolid()) {
             return false;

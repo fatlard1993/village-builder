@@ -28,7 +28,7 @@ public class BuildersTableFinder {
       double closest = REACH;
       for (VillageData village : Main.villages(world).getVillages()) {
          BlockPos center = village.getVillageCenter();
-         if (world.hasChunkAt(center) && !world.getBlockState(center).is(Main.BUILDERS_TABLE_BLOCK)) continue;
+         if (Land.isReady(world, center) && !world.getBlockState(center).is(Main.BUILDERS_TABLE_BLOCK)) continue;
          for (VillageData.BuiltStructure built : village.getBuiltStructures()) {
             double away = Math.hypot(built.pos().getX() - pos.getX(), built.pos().getZ() - pos.getZ());
             if (away > closest) continue;

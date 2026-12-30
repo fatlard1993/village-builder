@@ -20,9 +20,10 @@ import org.jspecify.annotations.Nullable;
  * plan brings whatever footing it needs, and its {@link BuildPlan#size() size} must cover every
  * block it places, since that is the area checked as loaded before anything is written.
  *
- * <p>Called on the server thread, so keep it to a short scan, and read only loaded chunks
- * ({@code level.hasChunkAt} before each block): it is asked about villages nobody may be standing
- * near. A footprint overlapping something the village already built is refused after the finder
+ * <p>Called on the server thread, so keep it to a short scan, and read only chunks that are finished
+ * ({@code level.getChunkSource().getChunkNow} is not null; {@code hasChunkAt} also says yes to one still
+ * being made, and reading that holds the server until it is): it is asked about villages nobody may be
+ * standing near. A footprint overlapping something the village already built is refused after the finder
  * answers, and counts as no site that dawn.
  *
  * <p>Single abstract method with vanilla-typed parameters, so reflective mods can implement it

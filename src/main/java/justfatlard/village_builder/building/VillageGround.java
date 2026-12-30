@@ -1,5 +1,6 @@
 package justfatlard.village_builder.building;
 
+import justfatlard.village_builder.util.Land;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -227,7 +228,7 @@ public final class VillageGround {
          int x = this.x(column);
          int z = this.z(column);
          this.footing[column] = Footing.NONE;
-         if (!this.world.hasChunk(x >> 4, z >> 4)) continue;
+         if (!Land.isReadyToBuild(this.world, x, z)) continue;
          int y = this.world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, x, z);
          this.feetY[column] = y;
          Footing found = footingOf(this.world.getBlockState(pos.set(x, y - 1, z)));

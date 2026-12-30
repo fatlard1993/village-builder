@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.Land;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -300,7 +301,7 @@ public final class SiteSearch {
       int reach = this.range + LARGEST + DOOR_ROOM;
       for (int chunkX = this.center.getX() - this.range - DOOR_ROOM >> 4; chunkX <= this.center.getX() + reach >> 4; chunkX++) {
          for (int chunkZ = this.center.getZ() - this.range - DOOR_ROOM >> 4; chunkZ <= this.center.getZ() + reach >> 4; chunkZ++) {
-            if (!this.world.hasChunk(chunkX, chunkZ)) continue;
+            if (!Land.isReady(this.world, chunkX, chunkZ)) continue;
             LevelChunk chunk = this.world.getChunk(chunkX, chunkZ);
             for (int i = 0; i < chunk.getSectionsCount(); i++) {
                if (!chunk.getSection(i).maybeHas(state -> state.getBlock() instanceof DoorBlock)) continue;
@@ -317,7 +318,7 @@ public final class SiteSearch {
    static boolean crowdsADoor(ServerLevel world, BlockPos pos, int size) {
       for (BlockPos near : BlockPos.betweenClosed(
             pos.offset(-DOOR_ROOM, -1, -DOOR_ROOM), pos.offset(size - 1 + DOOR_ROOM, 2, size - 1 + DOOR_ROOM))) {
-         if (world.hasChunkAt(near) && world.getBlockState(near).getBlock() instanceof DoorBlock) return true;
+         if (Land.isReady(world, near) && world.getBlockState(near).getBlock() instanceof DoorBlock) return true;
       }
       return false;
    }
@@ -334,7 +335,7 @@ public final class SiteSearch {
    }
 
    private Column read(int x, int z) {
-      if (!this.world.hasChunk(x >> 4, z >> 4)) return new Column(this.center.getY(), Obstacle.NOT_LOADED, false, Integer.MAX_VALUE, null);
+      if (!Land.isReadyToBuild(this.world, x, z)) return new Column(this.center.getY(), Obstacle.NOT_LOADED, false, Integer.MAX_VALUE, null);
       int feetY = this.world.getHeight(Types.MOTION_BLOCKING_NO_LEAVES, x, z);
       BlockPos ground = new BlockPos(x, feetY - 1, z);
       BlockState state = this.world.getBlockState(ground);

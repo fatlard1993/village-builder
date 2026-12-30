@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.Land;
 import justfatlard.village_builder.util.BuildersTableFinder;
 import java.util.ArrayList;
 import org.jspecify.annotations.Nullable;
@@ -133,7 +134,7 @@ class ConstructionOrchestrator {
 
    void gatherAtDawn(ServerLevel world, VillageData villageData) {
       BlockPos center = villageData.getVillageCenter();
-      if (!world.hasChunkAt(center)) return;
+      if (!Land.isReady(world, center)) return;
       StructurePlan plan = villageData.getCurrentPlan();
       if (plan == null) return;
       int builderCount = this.countBuilders(world, center);
@@ -346,7 +347,7 @@ class ConstructionOrchestrator {
    private void relocateWorkbench(ServerLevel world, VillageData villageData, BlockPos buildPos) {
       BlockPos oldCenter = villageData.getVillageCenter();
       BlockPos newCenter = findTableSpot(world, villageData, buildPos);
-      if (newCenter == null) {
+      if (newCenter == null || !Land.isReadyToBuild(world, oldCenter.getX(), oldCenter.getZ())) {
          LOGGER.debug("Could not find relocation spot near {}; workbench stays at {}", buildPos, oldCenter);
          return;
       }
@@ -378,7 +379,7 @@ class ConstructionOrchestrator {
          for (int dz = -TABLE_FURTHEST; dz <= TABLE_FURTHEST; dz++) {
             int distance = (int) Math.sqrt(dx * dx + dz * dz);
             if (distance < TABLE_NEAREST || distance > TABLE_FURTHEST) continue;
-            if (!world.hasChunk((buildPos.getX() + dx) >> 4, (buildPos.getZ() + dz) >> 4)) continue;
+            if (!Land.isReadyToBuild(world, buildPos.getX() + dx, buildPos.getZ() + dz)) continue;
             BlockPos spot = world.getHeightmapPos(Types.MOTION_BLOCKING_NO_LEAVES, buildPos.offset(dx, 0, dz));
             if (ground.isWalkedTo(spot)
                   && world.getBlockState(spot).isAir()
@@ -525,6 +526,7 @@ class ConstructionOrchestrator {
             int tx = buildingPos.getX() + (int) (Math.cos(angle) * distance);
             int tz = buildingPos.getZ() + (int) (Math.sin(angle) * distance);
             BlockPos target = new BlockPos(tx, buildingPos.getY(), tz);
+            if (!Land.isReady(world, target)) continue;
             while (target.getY() > world.getMinY() && world.getBlockState(target.below()).isAir()) target = target.below();
             while (target.getY() < world.getMaxY() - 1 && !world.getBlockState(target).isAir()) target = target.above();
             villager.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), 0.5);

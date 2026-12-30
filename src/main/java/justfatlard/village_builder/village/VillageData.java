@@ -1,5 +1,6 @@
 package justfatlard.village_builder.village;
 
+import justfatlard.village_builder.util.Land;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -173,7 +174,7 @@ public class VillageData {
       while (iter.hasNext()) {
          BuiltStructure bs = iter.next();
          BlockPos center = bs.pos().offset(bs.size() / 2, 0, bs.size() / 2);
-         if (world.hasChunkAt(center)) {
+         if (Land.isReady(world, center)) {
             boolean groundSolid = world.getBlockState(center.below()).isSolid();
             boolean hasStructure = !world.getBlockState(center).isAir() || !world.getBlockState(center.above()).isAir();
             if (!groundSolid && !hasStructure) {

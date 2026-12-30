@@ -1,5 +1,6 @@
 package justfatlard.village_builder.integration;
 
+import justfatlard.village_builder.util.Land;
 import java.util.List;
 import java.util.Random;
 import justfatlard.village_builder.Main;
@@ -92,7 +93,7 @@ public class BuilderQuestRegistration {
          int radius = 16 + random.nextInt(24);
          int x = tablePos.getX() + (int) (Math.cos(angle) * radius);
          int z = tablePos.getZ() + (int) (Math.sin(angle) * radius);
-         if (world.hasChunkAt(x, z)) {
+         if (Land.isReady(world, x >> 4, z >> 4)) {
             int y = world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos candidate = new BlockPos(x, y, z);
             if (world.getBlockState(candidate.below()).isSolid() && world.getBlockState(candidate).isAir()) {
