@@ -26,6 +26,8 @@ public final class BuildersAreHired implements FabricClientGameTest {
 			Villager[] idle = new Villager[1];
 			BlockPos[] at = new BlockPos[1];
 			session.onServer(server -> {
+				// By day: one who has strolled off picks the table all the same, but at rest they do not walk back to it.
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set 6000");
 				ServerLevel level = server.overworld();
 				at[0] = session.player().blockPosition().east(4);
 				BlockPos foot = at[0].east(8);
