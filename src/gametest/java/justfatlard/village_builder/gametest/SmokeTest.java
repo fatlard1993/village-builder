@@ -1,10 +1,14 @@
 package justfatlard.village_builder.gametest;
 
 import java.util.List;
+import justfatlard.pandorical.gametest.CreativePlacing;
 import justfatlard.pandorical.gametest.Smoke;
+import justfatlard.village_builder.Main;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Items;
 
 /**
  * This mod loads, its mixins bind, and a world comes up with it installed.
@@ -16,10 +20,15 @@ import net.minecraft.resources.Identifier;
  * worth watching for; at the full level it checks the composed sounds load.
  */
 public final class SmokeTest implements FabricClientGameTest {
+	private static final String MOD_ID = "village-builder";
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		Smoke.run(context, "village-builder", session -> {
+			CreativePlacing.check(session, MOD_ID)
+				.after(CreativeModeTabs.FUNCTIONAL_BLOCKS, Items.LOOM, Main.BUILDERS_TABLE_ITEM)
+				.after(CreativeModeTabs.TOOLS_AND_UTILITIES, Items.MAP, Main.BUILDERS_FLAG_ITEM)
+				.verify();
 			VillageTab.hasItsPicture(context);
 			// At the full level: a finished building's hammer knocks are composed on the client from wood and stone.
 			composed(context, "built", 3, "a finished building's knocks");
