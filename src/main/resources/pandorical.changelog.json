@@ -5,6 +5,13 @@
   ],
   "group": "The world",
   "versions": {
+    "1.0.28": [
+      "Villages gather planks and torches by the dozen, not one at a time, so a post office, schoolhouse, station or castle is weeks of work instead of months.",
+      "A grown village builds a castle: with 15 villagers, two Builders and five buildings up, it plans the biggest it has room for.",
+      "A village leaves glued land alone: nothing glued with Kragle is built on, filled in or paved over, nor does the Builder's Table move onto it.",
+      "The game no longer freezes for a moment as a village looks for a building's site.",
+      "A village no longer holds up the server waiting for land that is still being made."
+    ],
     "1.0.27": [
       "The Neighbours achievements have their cobblestone background again, not a pink and black checkerboard."
     ],
